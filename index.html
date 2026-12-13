@@ -15,7 +15,7 @@
 </head><body>
 <main>
 <header class="top"><h1>Kwarta</h1><p class="sub">Your money, all in one place. Stays on this phone only.</p></header>
-<div id="install" class="banner" hidden><b>Install it:</b> tap the Share button in Safari, then <b>Add to Home Screen</b>. <button class="link" data-act="hide-install">Got it</button></div>
+<div id="install" class="banner" hidden><b>Install it first:</b> tap the Share button in Safari, then <b>Add to Home Screen</b>, and record from the Home Screen app. Entries made here in Safari stay in Safari. <button class="link" data-act="hide-install">Got it</button></div>
 <div id="backupnag" class="banner" hidden></div>
 
 <section id="v-chat" class="view">
@@ -35,6 +35,8 @@
   <div class="slab"><div class="lbl">Left this month · Nahabilin</div><div id="left" class="big">₱0</div><div class="kpis" id="kpis"></div></div>
   <h3>Plan vs actual</h3>
   <div id="planbars"></div>
+  <h3>Coming up</h3>
+  <div id="soon"></div>
   <h3>Where it went</h3>
   <div id="catbars"></div>
   <div class="hrow"><h3>Sheet</h3></div>
@@ -62,7 +64,23 @@
 </section>
 
 <section id="v-debt" class="view" hidden>
-  <h2>Debts · Utang</h2>
+  <h2>Subscriptions &amp; bills</h2>
+  <p class="sub">Things that repeat, like your sweldo every kinsenas, Netflix, Spotify, rent or Wi-Fi. Each one logs itself to your sheet on its due date. Total out: <b id="rtotal" class="num">₱0</b> a month.</p>
+  <div id="rlist"></div>
+  <h3 id="rftitle">Add a subscription or repeating bill</h3>
+  <form id="rform" class="stackf">
+    <label class="f">Name<input id="r-name" required placeholder="e.g. Sweldo, Netflix, Rent, PLDT"></label>
+    <div class="grid2">
+      <label class="f">Amount (₱)<input id="r-amt" type="number" inputmode="decimal" step="0.01" min="0" required></label>
+      <label class="f">How often<select id="r-every"><option value="month">Every month</option><option value="semi">Twice a month (15th &amp; end of month)</option><option value="days15">Every 15 days</option><option value="week">Every week</option><option value="year">Every year</option></select></label>
+      <label class="f">Money out or in<select id="r-kind"><option value="expense">Money out</option><option value="income">Money in</option></select></label>
+      <label class="f">Category<select id="r-cat"></select></label>
+    </div>
+    <label class="f">Next due date<input id="r-next" type="date" required></label>
+    <p class="note">If the date is today or earlier, it's logged right away. After that, it logs itself each time it comes due, as long as you open the app.</p>
+    <div class="btns"><button type="submit">Save</button><button type="button" class="ghost" data-act="r-cancel" id="r-cancel" hidden>Cancel</button><button type="button" class="ghost" data-act="r-del" id="r-del" hidden>Delete</button></div>
+  </form>
+  <h2 style="margin-top:28px">Debts · Utang</h2>
   <p class="sub">Total left to pay: <b id="dtotal" class="num">₱0</b></p>
   <div id="dlist"></div>
   <h3 id="dftitle">Add a debt</h3>
@@ -88,8 +106,9 @@
   <h3>Tips for this month</h3>
   <ul id="tips" class="tips"></ul>
   <p class="note">A general budgeting guide based on the numbers you entered. Not financial or investment advice.</p>
-  <h3>Backup</h3>
-  <p class="note">Your data lives only on this phone. Save a backup now and then, so you don't lose it if you clear Safari or change phones.</p>
+  <h3>Saving &amp; backup</h3>
+  <p class="note" id="storeinfo"></p>
+  <p class="note">Your records live only on this phone, with no account and no server. To keep a copy somewhere else, tap <b>Save backup</b>, pick <b>Save to Files</b>, then <b>iCloud Drive</b>. On a new phone, open Kwarta, tap <b>Restore backup</b> and pick that file.</p>
   <div class="btns">
     <button data-act="backup">Save backup</button>
     <label class="btnlike ghost">Restore backup<input type="file" accept=".json,application/json" id="restore"></label>
@@ -103,7 +122,7 @@
   <button data-go="chat" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Chat</button>
   <button data-go="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Home</button>
   <button data-go="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add</button>
-  <button data-go="debt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h3"/></svg>Utang</button>
+  <button data-go="debt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h3"/></svg>Bills</button>
   <button data-go="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6 5"/></svg>Plan</button>
 </nav>
 <div id="toast" hidden></div>

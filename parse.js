@@ -9,7 +9,8 @@
     ['Family', 'need', ['mama', 'mom', 'nanay', 'inahan', 'papa', 'tatay', 'family', 'pamilya', 'padala', 'pamangkin', 'niece', 'nieces', 'tuition', 'school', 'eskwela', 'igsoon', 'sister', 'brother', 'manghod', 'allowance']],
     ['Health', 'need', ['tambal', 'medicine', 'doctor', 'hospital', 'check-up', 'checkup', 'pharmacy', 'botika', 'mercury drug', 'watsons', 'rose pharmacy', 'vitamins', 'dentist', 'clinic', 'laboratory']],
     ['Shopping', 'want', ['shopping', 'lazada', 'shopee', 'tiktok shop', 'clothes', 'sinina', 'shoes', 'sapatos', 'gadget', 'mall', 'uniqlo', 'bag', 'skincare', 'facial']],
-    ['Fun', 'want', ['netflix', 'spotify', 'youtube premium', 'sine', 'movie', 'cinema', 'inom', 'beer', 'gimik', 'travel', 'trip', 'lingaw', 'game', 'games', 'concert', 'resort', 'swimming', 'hotel']],
+    ['Subscriptions', 'want', ['subscription', 'subscriptions', 'subscribe', 'netflix', 'spotify', 'youtube premium', 'yt premium', 'disney', 'disney+', 'hbo', 'hbo max', 'viu', 'prime video', 'apple music', 'icloud', 'google one', 'chatgpt', 'claude', 'canva', 'adobe', 'capcut', 'gym', 'membership']],
+    ['Fun', 'want', ['sine', 'movie', 'cinema', 'inom', 'beer', 'gimik', 'travel', 'trip', 'lingaw', 'game', 'games', 'concert', 'resort', 'swimming', 'hotel']],
     ['Others', 'want', []]
   ];
   const INC = ['Salary', 'Client pay', 'Business', 'Gift', 'Others'];
@@ -39,7 +40,13 @@
   const SAVE_W = ['ipon', 'nag-ipon', 'nag ipon', 'savings', 'save', 'saved', 'gitago', 'tago', 'alkansya'];
   const NEWDEBT_W = ['nangutang', 'nanghulam', 'utang ko', 'borrowed', 'borrow', 'loan from', 'nakautang'];
   const PAY_W = ['bayad', 'nibayad', 'nagbayad', 'gibayran', 'paid', 'pay', 'payment', 'hulog', 'amortization'];
-  const MONTHLY = /(matag|kada)\s*bulan|per\s*month|monthly|a\s*month|\/\s*mo(nth)?\b|kada\s*sweldo/i;
+  const MONTHLY = /(matag|kada)\s*bulan|per\s*month|monthly|a\s*month|every\s*month|\/\s*mo(nth)?\b|kada\s*sweldo/i;
+  const WEEKLY = /(matag|kada)\s*semana|per\s*week|weekly|a\s*week|every\s*week|\/\s*wk\b/i;
+  const YEARLY = /(matag|kada)\s*tuig|per\s*year|yearly|annual(ly)?|a\s*year|every\s*year|\/\s*yr\b/i;
+  const SEMI = /twice\s*a\s*month|kinsena(s)?|kinsenas|15(th)?\s*(ug|and|&|\/)\s*(30(th)?|31(st)?|katapusan|end(\s*of\s*(the\s*)?month)?)|semi-?\s*monthly|(matag|kada)\s*kinse(nas?)?/i;
+  const DAYS15 = /(every|matag|kada)\s*15\s*(ka\s*)?(days?|adlaw)/i;
+  const everyOf = s => DAYS15.test(s) ? 'days15' : SEMI.test(s) ? 'semi' : MONTHLY.test(s) ? 'month' : WEEKLY.test(s) ? 'week' : YEARLY.test(s) ? 'year' : '';
+  const stripEvery = s => s.replace(DAYS15, ' ').replace(SEMI, ' ');
 
   function relDate(t, today) {
     const d = new Date(today.getFullYear(), today.getMonth(), today.getDate());
@@ -66,7 +73,7 @@
     }
     return null;
   }
-  const FILLER = /\b(nag|naga|nig|ni|ko|ako|akong|ang|sa|og|ug|para|ra|lang|na|karon|ganina|ganinang|kagahapon|kahapon|gahapon|yesterday|today|i|my|for|on|the|a|an|spent|spend|gasto|nagasto|gigasto|nagasto|bought|palit|nipalit|paid|bayad|nibayad|gibayran|pesos?|php|worth|ka|kay|kang|from|to|matag|kada|bulan|per|month|monthly)\b/ig;
+  const FILLER = /\b(nag|naga|nig|ni|ko|ako|akong|ang|sa|og|ug|para|ra|lang|na|karon|ganina|ganinang|kagahapon|kahapon|gahapon|yesterday|today|i|my|for|on|the|a|an|spent|spend|gasto|nagasto|gigasto|nagasto|bought|palit|nipalit|paid|bayad|nibayad|gibayran|pesos?|php|worth|ka|kay|kang|from|to|matag|kada|bulan|semana|tuig|per|every|twice|days|adlaw|month|monthly|week|weekly|year|yearly|annual|annually)\b/ig;
   function noteOf(seg, amountRaw) {
     let n = stripDates(seg).replace(amountRaw, ' ').replace(/[₱]/g, ' ').replace(FILLER, ' ').replace(/[,;.!?]+/g, ' ').replace(/\s+/g, ' ').trim();
     if (!n) return '';
@@ -100,17 +107,18 @@
     if (!raw) return { items: [], question: false };
     const date = relDate(raw, today);
     const isQ = /\?\s*$/.test(raw) || /^(pila|how much|unsa|asa|total)\b/i.test(raw);
-    const segs = stripDates(raw).split(/\s*(?:,(?!\d)|;|\n|\+|\bug\b|\band\b|\bpati\b|\bdayon\b)\s*/i).filter(s => s.trim());
+    const segs = stripDates(raw).replace(SEMI, ' twice a month ').replace(DAYS15, ' every 15 days ').split(/\s*(?:,(?!\d)|;|\n|\+|\bug\b|\band\b|\bpati\b|\bdayon\b)\s*/i).filter(s => s.trim());
     const items = [];
     for (const seg of segs) {
-      const a = findAmount(seg);
+      const bare = stripEvery(seg);
+      const a = findAmount(bare);
       if (!a) {
         if (items.length) { const prev = items[items.length - 1]; const extra = noteOf(seg, ''); if (extra && prev.kind !== 'newdebt') prev.note = (prev.note ? prev.note + ', ' : '') + extra; }
         continue;
       }
       const prev = items[items.length - 1];
       if (MONTHLY.test(seg) && prev && prev.kind === 'newdebt') { if (!prev.minPay) prev.minPay = a.value; continue; }
-      const it = { kind: 'expense', amount: Math.round(a.value * 100) / 100, date, note: noteOf(seg, a.raw) };
+      const it = { kind: 'expense', amount: Math.round(a.value * 100) / 100, date, note: noteOf(bare, a.raw) };
       const debt = matchDebt(seg, debts);
       if (any(seg, NEWDEBT_W) || (/\butang\b/i.test(seg) && !any(seg, PAY_W))) {
         it.kind = 'newdebt'; it.lender = lenderOf(seg) || (debt && debt.name) || ''; it.note = '';
@@ -121,9 +129,13 @@
         it.kind = 'save';
       } else if (any(seg, INCOME_W) && !any(seg, ['nag gasto', 'spent', 'bought', 'palit'])) {
         it.kind = 'income'; it.category = incCat(seg);
+        const ev = everyOf(seg);
+        if (ev) { it.kind = 'recur'; it.rk = 'income'; it.every = ev; }
       } else {
         it.category = guessCat(seg);
         if (!it.note) it.note = it.category;
+        const ev = everyOf(seg);
+        if (ev) { it.kind = 'recur'; it.rk = 'expense'; it.every = ev; }
       }
       items.push(it);
     }
@@ -186,6 +198,6 @@
     return dstr(today);
   }
 
-  const api = { CATS: CATS.map(c => [c[0], c[1]]), INC, parseText, parseReceipt, guessCat, dstr };
+  const api = { CATS: CATS.map(c => [c[0], c[1]]), INC, parseText, parseReceipt, guessCat, dstr, everyOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.KParse = api;
 })(typeof self !== 'undefined' ? self : this);

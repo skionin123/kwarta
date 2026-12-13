@@ -83,3 +83,7 @@ label.cam input{position:absolute;inset:0;opacity:0;width:100%;height:100%;curso
 .order li,.tips li{margin:6px 0}
 .tips{padding-left:20px}
 progress{width:100%;height:8px;accent-color:var(--ink)}
+
+.tag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:8px;background:var(--y,#ffd84a);color:#101418;vertical-align:1px}
+.debt.off{opacity:.55}
+.pi label.note{display:flex;flex-direction:column;gap:4px;margin-top:6px}
