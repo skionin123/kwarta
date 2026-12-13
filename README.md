@@ -27,3 +27,12 @@ A private money tracker that runs fully on your phone: expenses, income, savings
 - **Home:** this month vs last month, ▲/▼ per category, search across all months, and a filter by kind.
 - **Coming up:** bills, subscriptions and utang due dates.
 - **PIN lock:** optional, in Plan → Settings. It locks the screen; it is not encryption. If you forget the PIN, the only way back in is to erase everything, so keep a backup.
+
+## Layout (Dec 2026)
+
+- **Home:** what's left this month, wallets, what's coming up in the next 2 weeks, and your 5 latest entries.
+- **Records:** any month's report (summary, where it went, plan vs actual) and every entry, with search and filter.
+- **+ (Add):** chat or photo, or a form. Expense, income, savings, debt payment or transfer.
+- **Utang:** your debts and the payoff plan.
+- **Plan:** income, the per-payday plan, category budgets, Ipon goals, tips and Ask AI.
+- **Settings (gear icon):** your name and PIN, wallets, repeating items (sweldo, subscriptions, bills), backup and CSV, and the AI key.
