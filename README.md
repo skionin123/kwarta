@@ -17,3 +17,13 @@ A private money tracker that runs fully on your phone: expenses, income, savings
 - **Bills tab:** subscriptions, repeating bills and your sweldo (twice a month on the 15th and end of month, every 15 days, monthly, weekly, yearly). Each one logs itself when it comes due.
 - **Every payday plan:** splits each sweldo into bills, each utang (minimums plus extra to one debt), savings and spending money, with a payoff date for every utang.
 - **AI advice (optional):** paste your own OpenAI API key in Plan. It is kept only in the phone's storage, never in this code or in backups, and can be removed with one tap. Each question sends totals (no names unless you tick the box) straight from your phone to OpenAI and uses a little of your OpenAI credit.
+
+## Update: wallets, goals, budgets, lock
+
+- **Name:** Kwarta asks your name on first open and greets you by it. Change it in Plan → Settings. It stays on the phone only.
+- **Wallets:** Cash, GCash, Maya, bank or any you add. Each entry can say which wallet it came from, and Transfer moves money between wallets.
+- **Savings goals (Ipon):** a target and a date. Kwarta shows how much to put aside each payday. Savings entries can go to a goal.
+- **Category budgets:** set a monthly limit per category in Plan. Home warns when a category goes over.
+- **Home:** this month vs last month, ▲/▼ per category, search across all months, and a filter by kind.
+- **Coming up:** bills, subscriptions and utang due dates.
+- **PIN lock:** optional, in Plan → Settings. It locks the screen; it is not encryption. If you forget the PIN, the only way back in is to erase everything, so keep a backup.

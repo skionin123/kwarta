@@ -32,14 +32,17 @@
 
 <section id="v-home" class="view" hidden>
   <div class="mrow"><button class="ghost sm" data-act="prev" aria-label="Previous month">‹ Prev</button><h2 id="mname"></h2><button class="ghost sm" data-act="next" aria-label="Next month">Next ›</button></div>
+  <div id="budwarn" class="banner" hidden></div>
   <div class="slab"><div class="lbl">Left this month · Nahabilin</div><div id="left" class="big">₱0</div><div class="kpis" id="kpis"></div></div>
   <h3>Plan vs actual</h3>
   <div id="planbars"></div>
   <h3>Coming up</h3>
   <div id="soon"></div>
   <h3>Where it went</h3>
+  <p class="note" id="mom"></p>
   <div id="catbars"></div>
-  <div class="hrow"><h3>Sheet</h3></div>
+  <div class="hrow"><h3>Sheet</h3><button class="sm" data-go="add">+ Add</button></div>
+  <div class="r2"><input id="q" type="search" placeholder="Search all months (e.g. grab, 500)" aria-label="Search entries"><select id="qf" aria-label="Filter" style="max-width:130px"><option value="">All</option><option value="expense">Expenses</option><option value="income">Income</option><option value="pay">Debt pay</option><option value="save">Savings</option><option value="transfer">Transfers</option></select></div>
   <p class="note">Tap a row to edit or delete it.</p>
   <div class="scroll"><table><thead><tr><th>Date</th><th>Item</th><th>Category</th><th>Amount</th></tr></thead><tbody id="sheet"></tbody></table></div>
 </section>
@@ -53,13 +56,44 @@
       <button type="button" data-kind="income" aria-pressed="false">Income</button>
       <button type="button" data-kind="save" aria-pressed="false">Savings</button>
       <button type="button" data-kind="pay" aria-pressed="false">Debt pay</button>
+      <button type="button" data-kind="transfer" aria-pressed="false">Transfer</button>
     </div>
     <label class="f">Amount (₱)<input id="a-amt" type="number" inputmode="decimal" step="0.01" min="0" required></label>
     <label class="f" id="a-catl">Category<select id="a-cat"></select></label>
     <label class="f" id="a-debtl" hidden>Which debt<select id="a-debt"></select></label>
+    <label class="f" id="a-goall" hidden>Savings goal<select id="a-goal"></select></label>
+    <label class="f" id="a-accl"><span id="a-accn">Wallet</span><select id="a-acc"></select></label>
+    <label class="f" id="a-tol" hidden>To wallet<select id="a-to"></select></label>
     <label class="f">Note<input id="a-note" placeholder="e.g. lunch, Grab, Meralco"></label>
     <label class="f">Date<input id="a-date" type="date" required></label>
     <div class="btns"><button type="submit">Save</button><button type="button" class="ghost" data-act="a-cancel" id="a-cancel" hidden>Cancel</button><button type="button" class="ghost" data-act="a-del" id="a-del" hidden>Delete</button></div>
+  </form>
+</section>
+
+<section id="v-wallet" class="view" hidden>
+  <h2>Wallets</h2>
+  <p class="sub">Cash, GCash, Maya, bank. Total: <b id="wtotal" class="num">₱0</b></p>
+  <div id="wlist"></div>
+  <div class="btns" id="wquick" style="margin:8px 0"></div>
+  <h3 id="wftitle">Add a wallet</h3>
+  <form id="wform" class="stackf">
+    <div class="grid2">
+      <label class="f">Name<input id="w-name" required placeholder="e.g. GCash, BDO, Cash"></label>
+      <label class="f">Money in it now (₱)<input id="w-start" type="number" inputmode="decimal" step="0.01"></label>
+    </div>
+    <label class="chk"><input type="checkbox" id="w-def"> Use this wallet by default</label>
+    <div class="btns"><button type="submit">Save wallet</button><button type="button" class="ghost" data-act="w-cancel" id="w-cancel" hidden>Cancel</button><button type="button" class="ghost" data-act="w-del" id="w-del" hidden>Delete</button></div>
+  </form>
+  <h2 style="margin-top:28px">Savings goals · Ipon goals</h2>
+  <div id="glist"></div>
+  <h3 id="gftitle">Add a goal</h3>
+  <form id="gform" class="stackf">
+    <label class="f">Goal<input id="g-name" required placeholder="e.g. Emergency fund, New phone, Christmas"></label>
+    <div class="grid2">
+      <label class="f">Target (₱)<input id="g-target" type="number" inputmode="decimal" step="0.01" min="0" required></label>
+      <label class="f">By when<input id="g-date" type="date"></label>
+    </div>
+    <div class="btns"><button type="submit">Save goal</button><button type="button" class="ghost" data-act="g-cancel" id="g-cancel" hidden>Cancel</button><button type="button" class="ghost" data-act="g-del" id="g-del" hidden>Delete</button></div>
   </form>
 </section>
 
@@ -76,7 +110,7 @@
       <label class="f">Money out or in<select id="r-kind"><option value="expense">Money out</option><option value="income">Money in</option></select></label>
       <label class="f">Category<select id="r-cat"></select></label>
     </div>
-    <label class="f">Next due date<input id="r-next" type="date" required></label>
+    <div class="grid2"><label class="f">Next due date<input id="r-next" type="date" required></label><label class="f">Wallet<select id="r-acc"></select></label></div>
     <p class="note">If the date is today or earlier, it's logged right away. After that, it logs itself each time it comes due, as long as you open the app.</p>
     <div class="btns"><button type="submit">Save</button><button type="button" class="ghost" data-act="r-cancel" id="r-cancel" hidden>Cancel</button><button type="button" class="ghost" data-act="r-del" id="r-del" hidden>Delete</button></div>
   </form>
@@ -108,6 +142,9 @@
   </div>
   <h3>When each utang is paid off</h3>
   <div id="order"></div>
+  <h3>Category budgets</h3>
+  <p class="note">Set a monthly limit for any category. Home shows how close you are, and Kwarta warns you when you go over. Leave blank for no limit.</p>
+  <div id="budgets" class="grid2"></div>
   <h3>Tips for this month</h3>
   <ul id="tips" class="tips"></ul>
   <p class="note">A general budgeting guide based on the numbers you entered. Not financial or investment advice.</p>
@@ -122,17 +159,20 @@
     <button class="ghost" data-act="csv">Export sheet (CSV)</button>
   </div>
   <p class="note" id="lastbk"></p>
+  <h3>Settings</h3>
+  <div id="lockset"></div>
 </section>
 </main>
 
 <nav aria-label="Sections">
   <button data-go="chat" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Chat</button>
   <button data-go="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Home</button>
-  <button data-go="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add</button>
+  <button data-go="wallet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h15a3 3 0 0 1 3 3v8H3z"/><path d="M3 7l12-3v3M16 13h2"/></svg>Wallet</button>
   <button data-go="debt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h3"/></svg>Bills</button>
   <button data-go="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6 5"/></svg>Plan</button>
 </nav>
 <div id="toast" hidden></div>
+<div id="lock" hidden><div class="lockbox"><h2>Kwarta</h2><p class="sub">Enter your PIN</p><input id="pin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="8" aria-label="PIN"><button data-act="unlock">Unlock</button><p class="note" id="lockmsg"></p><button class="link" data-act="forgot">Forgot PIN?</button></div></div>
 <script src="parse.js"></script>
 <script src="app.js"></script>
 </body></html>
