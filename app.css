@@ -87,3 +87,9 @@ progress{width:100%;height:8px;accent-color:var(--ink)}
 .tag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:8px;background:var(--y,#ffd84a);color:#101418;vertical-align:1px}
 .debt.off{opacity:.55}
 .pi label.note{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+table.pd td{padding:8px 6px;border-bottom:1px solid var(--line)}table.pd td.num{text-align:right;white-space:nowrap}
+.r2{display:flex;gap:8px}.r2 input{flex:1}
+.chk{display:flex;gap:8px;align-items:center;margin:8px 0;font-size:15px}
+.aiout{margin-top:12px;padding:12px 14px;background:var(--card);border-radius:12px;line-height:1.55}
+details.note input{margin-top:6px;width:100%}
+.chk input{width:22px;min-height:22px}

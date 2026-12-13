@@ -99,13 +99,20 @@
 <section id="v-plan" class="view" hidden>
   <h2>Budget plan</h2>
   <p class="sub">How much to spend, save and pay on debts each month.</p>
-  <label class="f">Expected monthly income (₱)<input id="p-inc" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Blank = use this month's recorded income"></label>
+  <label class="f">Monthly income (₱)<input id="p-inc" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Blank = your repeating sweldo in Bills"></label>
+  <h3>Every payday · Kada sweldo</h3>
   <div id="plan"></div>
-  <h3>Which debt to pay first</h3>
+  <div class="grid2">
+    <label class="f">Spending money per payday (₱)<input id="p-living" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Blank = based on your spending"></label>
+    <label class="f">Extra utang money goes to<select id="p-method"><option value="auto">Let Kwarta pick</option><option value="avalanche">Highest interest first</option><option value="snowball">Smallest balance first</option></select></label>
+  </div>
+  <h3>When each utang is paid off</h3>
   <div id="order"></div>
   <h3>Tips for this month</h3>
   <ul id="tips" class="tips"></ul>
   <p class="note">A general budgeting guide based on the numbers you entered. Not financial or investment advice.</p>
+  <h3>AI advice (optional)</h3>
+  <div id="ai"></div>
   <h3>Saving &amp; backup</h3>
   <p class="note" id="storeinfo"></p>
   <p class="note">Your records live only on this phone, with no account and no server. To keep a copy somewhere else, tap <b>Save backup</b>, pick <b>Save to Files</b>, then <b>iCloud Drive</b>. On a new phone, open Kwarta, tap <b>Restore backup</b> and pick that file.</p>

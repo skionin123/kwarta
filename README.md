@@ -12,3 +12,8 @@ A private money tracker that runs fully on your phone: expenses, income, savings
 - `parse.js`: reads chat text (English and Bisaya) and receipt text on the device
 - `sw.js`, `manifest.webmanifest`, `icons/`: offline support and home-screen icon
 - `vendor/`: Tesseract.js 6.0.1 OCR engine and English language data (Apache-2.0), served from this site so receipts are read on the phone
+
+## Newer features
+- **Bills tab:** subscriptions, repeating bills and your sweldo (twice a month on the 15th and end of month, every 15 days, monthly, weekly, yearly). Each one logs itself when it comes due.
+- **Every payday plan:** splits each sweldo into bills, each utang (minimums plus extra to one debt), savings and spending money, with a payoff date for every utang.
+- **AI advice (optional):** paste your own OpenAI API key in Plan. It is kept only in the phone's storage, never in this code or in backups, and can be removed with one tap. Each question sends totals (no names unless you tick the box) straight from your phone to OpenAI and uses a little of your OpenAI credit.

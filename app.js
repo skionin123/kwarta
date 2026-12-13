@@ -69,15 +69,65 @@ function sums(m){
     else if(t.kind==='pay')pay+=a;else if(t.kind==='save')sav+=a}
   return{inc,exp,pay,sav,need,want,cat,left:inc-exp-pay-sav};
 }
-function plan(){
-  const s=sums(month);const RT=recurTotals();const I=+S.settings.income||RT.inc||s.inc;const src=+S.settings.income?'set':RT.inc?'recur':'recorded';
+function incomeInfo(){
+  const s=sums(month),RT=recurTotals();
+  const I=+S.settings.income||RT.inc||s.inc;const src=+S.settings.income?'set':RT.inc?'recur':'recorded';
+  const inc=S.recur.filter(r=>!r.paused&&r.rk==='income').sort((a,b)=>perMonth(b)-perMonth(a));
+  const main=inc[0]||null;const every=main?main.every:'month';const ppm=PERMO[every]||1;
+  return{I,src,RT,main,every,ppm};
+}
+function payDates(n){
+  const {main,every}=incomeInfo();const out=[];
+  let d=main&&main.next>today()?main.next:addEvery(today(),every,main?main.day:+today().slice(8,10));
+  for(let i=0;i<n;i++){out.push(d);d=addEvery(d,every,main?main.day:+d.slice(8,10))}
+  return out;
+}
+function histLiving(){ // average monthly spending that isn't a repeating bill, from the last 2 months that have data
+  const [y,m]=ym(today()).split('-').map(Number);const tot=[];
+  for(let k=1;k<=2;k++){const key=dstr(new Date(y,m-1-k,1)).slice(0,7);const L=S.tx.filter(t=>t.kind==='expense'&&!t.recurId&&ym(t.date)===key);if(L.length)tot.push(L.reduce((a,t)=>a+(+t.amount||0),0))}
+  return tot.length?tot.reduce((a,b)=>a+b,0)/tot.length:null;
+}
+function debtOrder(act){
+  const meth=S.settings.payMethod||'auto';
+  if(meth==='avalanche')return{how:'Highest interest first. It saves you the most on interest.',list:[...act].sort((a,b)=>(+b.rate||0)-(+a.rate||0)||bal(a)-bal(b))};
+  if(meth==='snowball')return{how:'Smallest balance first. You clear one quickly, then roll its payment into the next.',list:[...act].sort((a,b)=>bal(a)-bal(b))};
+  return orderDebts(act);
+}
+function payday(){
+  const II=incomeInfo();const {I,ppm,RT}=II;
   const act=S.debts.filter(d=>bal(d)>0);
-  const minSum=act.reduce((a,d)=>a+Math.min(+d.min||0,bal(d)),0);
-  const p=act.length?{want:.2,save:.1,debt:.2}:{want:.3,save:.2,debt:0};
-  let debt=I*p.debt,want=I*p.want;const save=I*p.save;
-  if(debt<minSum){want=Math.max(0,want-(minSum-debt));debt=minSum}
-  const need=Math.max(0,I-want-debt-save);
-  return{I,need,want,save,debt,minSum,act,RT,src,tight:I>0&&minSum>I*.3};
+  const inc=I/ppm, fixed=RT.out/ppm;
+  const h=histLiving();
+  const living=+S.settings.living>0?+S.settings.living:h!=null?h/ppm:I*.35/ppm;
+  const livingSrc=+S.settings.living>0?'set':h!=null?'history':'default';
+  const mins=act.map(d=>Math.min((+d.min||0)/ppm,bal(d)));const minSum=mins.reduce((a,b)=>a+b,0);
+  const avail=inc-fixed-living;let save=0,pool=0,short=0;
+  if(!act.length)save=Math.max(0,avail);
+  else if(avail>=minSum+inc*.1){save=inc*.1;pool=avail-save}
+  else if(avail>=minSum){pool=minSum;save=avail-minSum}
+  else{pool=Math.max(0,avail);short=minSum-pool}
+  const O=debtOrder(act);
+  // this payday's split
+  const pay=new Map();let left=pool;
+  act.forEach((d,i)=>{const p=Math.min(mins[i],left);pay.set(d.id,p);left-=p});
+  for(const d of O.list){if(left<=0)break;const room=bal(d)-pay.get(d.id);const p=Math.min(room,left);pay.set(d.id,pay.get(d.id)+p);left-=p}
+  if(left>0){save+=left;pool-=left}
+  // payoff simulation, paying the same total each payday
+  const dates=payDates(600);const B=new Map(act.map(d=>[d.id,bal(d)]));const done=new Map();let k=0;
+  if(pool>0)for(;k<600&&done.size<act.length;k++){
+    for(const d of act)if(B.get(d.id)>0)B.set(d.id,B.get(d.id)*(1+(+d.rate||0)/100/ppm));
+    let L=pool;
+    act.forEach((d,i)=>{const b=B.get(d.id);if(b<=0)return;const p=Math.min(+d.min/ppm||0,b,L);B.set(d.id,b-p);L-=p});
+    for(const d of O.list){const b=B.get(d.id);if(b<=0||L<=0)continue;const p=Math.min(b,L);B.set(d.id,b-p);L-=p}
+    for(const d of act)if(!done.has(d.id)&&B.get(d.id)<=.005)done.set(d.id,{date:dates[k],n:k+1});
+  }
+  return{...II,act,inc,fixed,living,livingSrc,save,pool,short,minSum,pay,order:O,done,dates};
+}
+function plan(){
+  const p=payday();const {I,ppm,RT,act}=p;
+  const save=p.save*ppm,debt=p.pool*ppm,want=RT.want+p.living*ppm*.3;
+  const need=Math.max(0,I-save-debt-want);
+  return{I,need,want,save,debt,minSum:p.minSum*ppm,act,RT,src:p.src,tight:I>0&&p.minSum*ppm>I*.3,pd:p};
 }
 function orderDebts(act){
   if(act.length>1&&act.every(d=>+d.rate>0))return{how:'Highest interest first, since that debt costs you the most each month.',list:[...act].sort((a,b)=>(+b.rate)-(+a.rate))};
@@ -92,13 +142,13 @@ function tips(){
   if(s.need>P0.need)out.push(`Needs are ${peso(s.need-P0.need)} over plan. Check Food and Bills for anything you can trim.`);
   const top=Object.entries(s.cat).sort((a,b)=>b[1]-a[1])[0];
   if(top&&s.exp>0&&top[1]/s.exp>.4)out.push(`${top[0]} is ${Math.round(top[1]/s.exp*100)}% of your spending this month.`);
-  if(P0.act.length){const o=orderDebts(P0.act).list[0];out.push(`Focus extra payments on ${o.name} (${peso(bal(o))} left) and pay only the minimum on the rest.`);
+  if(P0.act.length){const o=debtOrder(P0.act).list[0];out.push(`Focus extra payments on ${o.name} (${peso(bal(o))} left) and pay only the minimum on the rest.`);
     if(s.pay<P0.minSum)out.push(`You've paid ${peso(s.pay)} of the ${peso(P0.minSum)} in monthly debt payments so far.`)}
   if(P0.tight)out.push('Debt payments are over 30% of your income. Try not to take new utang until one is cleared.');
   if(P0.RT.out>0)out.push(`Your subscriptions and repeating bills come to ${peso(P0.RT.out)} a month, ${Math.round(P0.RT.out/P0.I*100)}% of your income.`);
   if(P0.RT.want>P0.I*.1)out.push(`Subscriptions you can live without cost ${peso(P0.RT.want)} a month. Check if you still use all of them, and pause the ones you don't.`);
   else if(P0.RT.want>0&&P0.RT.want>P0.want*.5)out.push(`Subscriptions take up over half of your Wants budget. Pause one or two if money is tight this month.`);
-  const up=upcoming(7);if(up.length)out.push(`Coming up this week: ${up.map(r=>`${r.name} ${peso(r.amount)} on ${nice(r.next)}`).join(', ')}. Keep that money aside.`);
+  const up=upcoming(7).filter(r=>r.rk!=='income');if(up.length)out.push(`Coming up this week: ${up.map(r=>`${r.name} ${peso(r.amount)} on ${nice(r.next)}`).join(', ')}. Keep that money aside.`);
   const fund=(s.need||P0.need)*3;out.push(`Emergency fund goal: about ${peso(fund)}, which is 3 months of needs.`);
   return out;
 }
@@ -147,13 +197,27 @@ function renderRecur(){
 function fillRecCat(){const sel=$('#r-cat');const inc=$('#r-kind').value==='income';const cur=sel.value;const list=inc?INC:CATS.map(c=>c[0]);sel.innerHTML=list.map(c=>`<option>${esc(c)}</option>`).join('');sel.value=list.includes(cur)?cur:(inc?'Salary':'Subscriptions')}
 function renderPlan(){
   const Pl=plan();const inp=$('#p-inc');if(document.activeElement!==inp)inp.value=S.settings.income||'';
-  if(!(Pl.I>0))$('#plan').innerHTML=`<div class="empty" style="margin-top:12px">Put your expected monthly income above, or record your income this month.</div>`;
-  else $('#plan').innerHTML=`<p class="note" style="margin:12px 0 8px">Based on ${peso(Pl.I)} a month${Pl.src==='recur'?' from your repeating income (Bills tab)':Pl.src==='recorded'?' (recorded this month)':''}.${Pl.act.length?' Because you have debts, part of the usual savings goes to paying them down faster.':''}</p>
-    ${Pl.RT.out>0?`<p class="note" style="margin:0 0 8px">${peso(Pl.RT.out)} of this goes to subscriptions and repeating bills every month (${peso(Pl.RT.need)} in needs, ${peso(Pl.RT.want)} in wants).</p>`:''}
-    <div class="planc"><div class="hi"><b>${peso(Pl.save)}</b><span>Savings · Ipon (set aside first)</span></div><div><b>${peso(Pl.debt)}</b><span>Debt payments${Pl.minSum?` (minimum ${peso(Pl.minSum)})`:''}</span></div><div><b>${peso(Pl.need)}</b><span>Needs: food, bills, rent, transport, family</span></div><div><b>${peso(Pl.want)}</b><span>Wants: shopping, fun</span></div></div>`;
-  if(!Pl.act.length)$('#order').innerHTML=`<div class="empty">No open debts.</div>`;
-  else{const O=orderDebts(Pl.act);const extra=Math.max(0,Pl.debt-Pl.minSum);
-    $('#order').innerHTML=`<p class="note">${esc(O.how)}</p><ol class="order">${O.list.map((d,i)=>`<li><b>${esc(d.name)}</b>: ${peso(bal(d))} left${i===0&&extra>0?`. Pay the minimum on the rest and put the extra ${peso(extra)} here.`:+d.min?`. Pay ${peso(d.min)} a month.`:''}</li>`).join('')}</ol>`}
+  const lv=$('#p-living');if(document.activeElement!==lv)lv.value=S.settings.living||'';$('#p-method').value=S.settings.payMethod||'auto';
+  if(!(Pl.I>0)){$('#plan').innerHTML=`<div class="empty" style="margin-top:12px">Add your sweldo in the Bills tab as repeating income (for example every kinsenas), or put your monthly income above.</div>`;$('#order').innerHTML='';}
+  else{
+    const p=Pl.pd;const per={semi:'payday (twice a month)',days15:'payday (every 15 days)',week:'payday (weekly)',month:'payday (monthly)',year:'payday'}[p.every]||'payday';
+    const row=(l,v,cls,sub)=>`<tr><td>${l}${sub?`<div class="note">${sub}</div>`:''}</td><td class="num ${cls||''}">${v}</td></tr>`;
+    const debtRows=p.act.map(d=>{const v=p.pay.get(d.id)||0;const m=Math.min((+d.min||0)/p.ppm,bal(d));return row('Utang: '+esc(d.name),'-'+peso(v),'pay',v>m+0.5?`${m?peso(m)+' minimum + ':''}${peso(v-m)} extra`:m?'minimum':'')}).join('');
+    $('#plan').innerHTML=`<p class="note" style="margin:12px 0 8px">Every ${esc(per)}, based on ${peso(Pl.I)} a month${Pl.src==='recur'?' from your repeating sweldo':Pl.src==='recorded'?' recorded this month':''}.</p>
+    <div class="scroll"><table class="pd"><tbody>
+      ${row('Sweldo · Income','+'+peso(p.inc),'in')}
+      ${p.fixed>0?row('Bills &amp; subscriptions','-'+peso(p.fixed),'out','From your Bills tab'):''}
+      ${debtRows}
+      ${row('Savings · Ipon','-'+peso(p.save),'sav',p.act.length?'10% first, the rest goes to utang':'Everything left after spending money')}
+      ${row('Spending money','<b>'+peso(p.living)+'</b>','',p.livingSrc==='set'?'Food, transport, wants. You set this.':p.livingSrc==='history'?'Food, transport, wants. Based on your last months.':'Food, transport, wants. A starting guess, change it below.')}
+    </tbody></table></div>
+    ${p.short>0?`<p class="banner">You're short ${peso(p.short)} each payday for the minimum utang payments. Lower your spending money, pause a subscription, or ask the lender for a smaller monthly payment.</p>`:''}`;
+    if(!p.act.length)$('#order').innerHTML=`<div class="empty">No open debts. Everything after spending money goes to savings.</div>`;
+    else{
+      const last=[...p.done.values()].sort((a,b)=>b.n-a.n)[0];
+      $('#order').innerHTML=`<p class="note">${esc(p.order.how)} Extra goes to the top one until it's cleared.</p><ol class="order">${p.order.list.map(d=>{const x=p.done.get(d.id);return `<li><b>${esc(d.name)}</b>: ${peso(bal(d))} left. ${x?`Paid off by <b>${esc(nice(x.date))}${x.date.slice(0,4)!==today().slice(0,4)?' '+x.date.slice(0,4):''}</b> (${x.n} ${x.n===1?'payday':'paydays'}).`:'Not paid off at this rate. The payments only cover the interest, so pay more if you can.'}</li>`}).join('')}</ol>${last&&p.done.size===p.act.length?`<p class="note">All utang cleared by ${esc(nice(last.date))} ${last.date.slice(0,4)} if you follow this plan.</p>`:''}`;
+    }
+  }
   $('#tips').innerHTML=tips().map(t=>`<li>${esc(t)}</li>`).join('');
   const lb=S.settings.lastBackup;$('#lastbk').textContent=lb?'Last backup: '+new Date(lb).toLocaleDateString('en-PH',{month:'short',day:'numeric',year:'numeric'}):'No backup yet.';
   const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),standalone=isStandalone();
@@ -177,7 +241,7 @@ function renderBanners(){
   const due=n>=5&&(!lb||Date.now()-lb>7*864e5)&&!(S.settings.snoozeBk>Date.now());
   const b=$('#backupnag');b.hidden=!due;if(due)b.innerHTML=`${lb?'It\'s been over a week since your last backup.':'You haven\'t saved a backup yet.'} Save one to iCloud Drive so your records are safe even if you lose this phone. <button class="link" data-act="backup">Save backup now</button> <button class="link" data-act="snooze-bk">Later</button>`;
 }
-function render(){renderHome();renderDebts();renderRecur();renderPlan();fillAddSelects();renderBanners()}
+function render(){renderHome();renderDebts();renderRecur();renderPlan();fillAddSelects();renderBanners();if(!aiBusy&&!(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#ai')))renderAI()}
 function go(v){view=v;document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-'+v);document.querySelectorAll('nav button').forEach(b=>b.dataset.go===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));window.scrollTo(0,v==='chat'?document.body.scrollHeight:0)}
 
 /* ---------- add form ---------- */
@@ -204,6 +268,8 @@ $('#dform').addEventListener('submit',e=>{e.preventDefault();
   put('debts',d);toast(editDebt?'Debt updated':'Debt saved');resetDebt();
 });
 $('#p-inc').addEventListener('change',e=>setSettings({income:+e.target.value||0}));
+$('#p-living').addEventListener('change',e=>setSettings({living:+e.target.value||0}));
+$('#p-method').addEventListener('change',e=>setSettings({payMethod:e.target.value}));
 
 /* ---------- repeating form ---------- */
 function resetRec(){editRec=null;$('#r-name').value='';$('#r-amt').value='';$('#r-every').value='month';$('#r-kind').value='expense';$('#r-next').value=today();fillRecCat();$('#rftitle').textContent='Add a subscription or repeating bill';$('#r-cancel').hidden=true;$('#r-del').hidden=true;$('#r-del').textContent='Delete'}
@@ -340,6 +406,52 @@ $('#cam').addEventListener('change',async e=>{
   busy=false;curMsg=null;saveChat();renderChat();
 });
 
+/* ---------- optional AI advice (your own OpenAI key, sent straight from this phone) ---------- */
+const AIK='kwarta-ai-key';
+const aiKey=()=>{try{return localStorage.getItem(AIK)||''}catch(e){return ''}};
+let aiBusy=false,aiText='';
+function renderAI(){
+  const k=aiKey();
+  if(!k){$('#ai').innerHTML=`<p class="note">Optional. If you have an OpenAI API key, paste it here and Kwarta can ask ChatGPT for advice on your budget. The key stays only on this phone. Each question uses a small amount of your OpenAI credit. Everything else in Kwarta works without it.</p>
+    <div class="r2"><input id="ai-key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-..." aria-label="OpenAI API key"><button class="sm" data-act="ai-save">Save key</button></div>`;return}
+  $('#ai').innerHTML=`<p class="note">Your key ends in ${esc(k.slice(-4))} and is saved only on this phone. Each question uses a small amount of your OpenAI credit. Kwarta sends your totals, debts and bills, not your sheet entries.</p>
+    <label class="chk"><input type="checkbox" id="ai-names"${S.settings.aiNames?' checked':''}> Include names of debts and bills (e.g. Ana, Netflix)</label>
+    <label class="f">Question (optional)<input id="ai-q" placeholder="e.g. How can I clear my utang faster?"></label>
+    <div class="btns"><button data-act="ai-ask"${aiBusy?' disabled':''}>${aiBusy?'Asking...':'Ask AI'}</button><button class="ghost" data-act="ai-del">Remove key</button></div>
+    <details class="note"><summary>Model</summary><input id="ai-model" value="${esc(S.settings.aiModel||'gpt-6-luna')}" aria-label="OpenAI model" autocapitalize="off" spellcheck="false"></details>
+    <div id="ai-out" class="aiout"${aiText?'':' hidden'}>${esc(aiText).replace(/\n/g,'<br>')}</div>`;
+}
+function aiSummary(names){
+  const p=payday(),s=sums(month);const nm=(x,i,pre)=>names?x.name:pre+' '+(i+1);
+  return{
+    currency:'PHP',country:'Philippines',month,
+    income:{monthly:Math.round(p.I),payFrequency:p.every,perPayday:Math.round(p.inc)},
+    repeatingBills:S.recur.filter(r=>!r.paused&&r.rk!=='income').map((r,i)=>({name:nm(r,i,'Bill'),category:r.category,amount:r.amount,every:r.every})),
+    debts:p.act.map((d,i)=>({name:nm(d,i,'Debt'),balanceLeft:Math.round(bal(d)),monthlyMinimum:+d.min||0,interestPctPerMonth:+d.rate||0})),
+    thisMonth:{income:Math.round(s.inc),spent:Math.round(s.exp),saved:Math.round(s.sav),debtPaid:Math.round(s.pay),spendingByCategory:s.cat},
+    appPlanPerPayday:{bills:Math.round(p.fixed),debtPayments:Math.round(p.pool),savings:Math.round(p.save),spendingMoney:Math.round(p.living),payoff:p.order.list.map((d,i)=>({debt:names?d.name:'Debt '+(p.act.indexOf(d)+1),paidOffBy:p.done.get(d.id)?.date||'not at this rate'}))}
+  };
+}
+async function askAI(){
+  const k=aiKey();if(!k||aiBusy)return;
+  const q=($('#ai-q')?.value||'').trim().slice(0,300);
+  const model=($('#ai-model')?.value||'').trim()||'gpt-6-luna';
+  setSettings({aiModel:model,aiNames:!!$('#ai-names')?.checked});
+  aiBusy=true;aiText='';renderAI();
+  const body={model,reasoning_effort:'low',max_completion_tokens:1200,messages:[
+    {role:'system',content:'You help one person in the Philippines budget their money in pesos. Give practical, general budgeting advice only: how to split each payday between bills, debt payments, savings and spending, which debt to pay first, and where to cut back. Do not recommend investments, financial products, loans, apps or companies. Be kind and direct. Answer in plain English, with a little Bisaya if natural. Under 180 words. Use short lines, no markdown tables.'},
+    {role:'user',content:(q?'My question: '+q+'\n\n':'Give me advice for my next payday.\n\n')+'My numbers (from my budget app):\n'+JSON.stringify(aiSummary(!!S.settings.aiNames))}]};
+  const call=b=>fetch('https://api.openai.com/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+k},body:JSON.stringify(b)});
+  try{
+    let r=await call(body);
+    if(r.status===400){const j=await r.clone().json().catch(()=>({}));if(/reasoning|max_completion/i.test(j?.error?.message||'')){delete body.reasoning_effort;body.max_tokens=body.max_completion_tokens;delete body.max_completion_tokens;r=await call(body)}}
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok){const m=j?.error?.message||'';aiText=r.status===401?'OpenAI says the key is not valid. Remove it and paste it again.':r.status===429?'OpenAI says this key is out of credit or hit its limit. Check your OpenAI billing.':/model/i.test(m)?'OpenAI did not accept the model name. Open Model and try another one.':'OpenAI returned an error: '+m.slice(0,160)}
+    else aiText=String(j?.choices?.[0]?.message?.content||'No answer came back. Try again.').replace(/\*\*/g,'').replace(/^#+\s*/gm,'');
+  }catch(e){aiText='Could not reach OpenAI. Check your internet connection.'}
+  aiBusy=false;renderAI();
+}
+
 /* ---------- clicks ---------- */
 document.addEventListener('change',e=>{const f=e.target.closest('.pi [data-f="kind"]');if(!f)return;const el=f.closest('.pi');const i=+el.dataset.m;readItems(i);const it=chat[i].items[+el.dataset.i];
   if(it.kind==='expense'&&!CATS.some(c=>c[0]===it.category))it.category='Others';if(it.kind==='income'&&!INC.includes(it.category))it.category='Others';if(it.kind==='pay'&&!it.debtId)it.debtId=S.debts[0]?.id||'';if(it.kind==='recur'){if(!it.every)it.every='month';if(!it.rk)it.rk='expense'}renderChat()});
@@ -366,6 +478,9 @@ document.addEventListener('click',e=>{
     const id=editDebt.id;S.tx=S.tx.filter(t=>!(t.kind==='pay'&&t.debtId===id));remove('debts',id);toast('Debt deleted');return resetDebt()}
   if(a==='r-cancel')return resetRec();
   if(a==='r-del'){if(b.textContent!=='Sure? Tap again'){b.textContent='Sure? Tap again';return}S.recur=S.recur.filter(x=>x.id!==editRec.id);persist();render();toast('Removed. Past entries stay in your sheet.');return resetRec()}
+  if(a==='ai-save'){const v=($('#ai-key').value||'').trim();if(!/^sk-[\w-]{10,}$/.test(v))return toast('That doesn\'t look like an OpenAI key. It starts with sk-.');try{localStorage.setItem(AIK,v)}catch(e){}renderAI();return toast('Key saved on this phone only.')}
+  if(a==='ai-del'){if(b.textContent!=='Sure? Tap again'){b.textContent='Sure? Tap again';return}try{localStorage.removeItem(AIK)}catch(e){}aiText='';renderAI();return toast('Key removed from this phone.')}
+  if(a==='ai-ask')return askAI();
   if(a==='snooze-bk')return setSettings({snoozeBk:Date.now()+3*864e5});
   if(a==='backup')return backup();
   if(a==='csv')return csv();
