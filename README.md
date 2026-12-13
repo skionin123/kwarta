@@ -36,3 +36,7 @@ A private money tracker that runs fully on your phone: expenses, income, savings
 - **Utang:** your debts and the payoff plan.
 - **Plan:** income, the per-payday plan, category budgets, Ipon goals, tips and Ask AI.
 - **Settings (gear icon):** your name and PIN, wallets, repeating items (sweldo, subscriptions, bills), backup and CSV, and the AI key.
+
+## AI reader (optional)
+
+If you've saved an OpenAI key in Settings → AI key, the + Add chat can use it to sort what you type (English, Bisaya, Tagalog or Taglish) and to read receipt photos and GCash or bank screenshots. It picks the type (expense, income, savings, utang payment, new utang, repeating, transfer), category, wallet, amount and date from your own lists. You always see the entry and can change it before Save. Questions stay on the phone. If the key is missing, the switch is off or OpenAI doesn't answer, Kwarta uses its own reader. Each use takes a little of your OpenAI credit.
