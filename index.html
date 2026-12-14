@@ -70,6 +70,7 @@
   <div class="igrid" role="group" aria-label="Records menu"><button type="button" data-tab="rec:list" aria-pressed="true"><i data-i="list" class="md"></i><span>Entries</span></button><button type="button" data-tab="rec:charts" aria-pressed="false"><i data-i="chart" class="md"></i><span>Analytics</span></button><button type="button" data-go="upcoming"><i data-i="cal" class="md"></i><span>Coming up</span></button><button type="button" data-act="csv"><i data-i="down" class="md"></i><span>Export</span></button></div>
   <div data-pane="rec:list">
   <div class="r2"><input id="q" type="search" placeholder="Search all months" aria-label="Search entries"><select id="qf" aria-label="Filter"><option value="">All</option><option value="expense">Expenses</option><option value="income">Income</option><option value="pay">Debt pay</option><option value="save">Savings</option><option value="transfer">Transfers</option></select></div>
+  <p class="banner" id="nowal" hidden></p>
   <div class="card"><table class="tx"><tbody id="sheet"></tbody></table></div>
   <p class="note">Tap an entry to edit or delete it.</p>
   </div>
@@ -224,6 +225,7 @@
   </div>
   <div class="sh" id="s-ai"><h3><i data-i="key" class="xs"></i>AI key</h3></div>
   <div class="card pad" id="aikey"></div>
+  <p class="note ver" id="appver"></p>
 </section>
 </main>
 

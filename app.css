@@ -359,3 +359,35 @@ button.mark i{font-style:normal;font-weight:800}
 #toast.hasundo{display:flex;align-items:center;gap:12px;padding:8px 8px 8px 18px;border-radius:22px}
 #toast.hasundo[hidden]{display:none}
 #toast .tundo{min-height:36px;padding:0 16px;font-size:14px;background:var(--acc);color:var(--acck);flex:none}
+.psum .paft{font-size:14px;color:var(--mut);margin:0 0 8px}.psum .paft b{font-variant-numeric:tabular-nums}
+.note.ver{text-align:center;margin:24px 0 8px;font-size:12px}
+
+/* ===== Simple look (Dec 14): smaller, flatter icons, quieter tiles ===== */
+.i3{--s:32px;border-radius:calc(var(--s)*.3);
+  background:linear-gradient(155deg,var(--a) 0%,var(--b) 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.i3 svg{width:58%;height:58%;filter:none}
+.i3.sm svg,.i3.xs svg{filter:none}
+.i3.xxs{--s:18px;box-shadow:none}.i3.xs{--s:22px}.i3.sm{--s:30px}.i3.md{--s:34px}.i3.lg{--s:36px;border-radius:11px}.i3.nv{--s:26px}.i3.cam3{--s:34px}
+.sh h3 .i3{--s:20px;border-radius:6px}
+/* quick actions: one row of four small cards instead of big coloured tiles */
+.tiles{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tile,.t-exp,.t-inc,.t-pay,.t-swap{background:var(--card);color:var(--ink);box-shadow:none;border:1px solid var(--line);min-height:0;padding:12px 4px 10px;border-radius:16px;
+  flex-direction:column-reverse;justify-content:flex-end;align-items:center;gap:6px;font-size:12px;font-weight:650;text-align:center}
+.tile::before{display:none}
+.tile span{align-self:center;margin:0;text-shadow:none;line-height:1.2}
+.tile .i3{background:linear-gradient(155deg,var(--a) 0%,var(--b) 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.tile .i3 .d{fill:var(--b)}
+@media(max-width:360px){.tile{font-size:11px}}
+/* menus at the top of Plan and Settings: smaller, calmer */
+.igrid{gap:6px;margin:8px 0 4px}
+.igrid button,.cgrid button{gap:4px;padding:8px 2px 6px;font-size:11px;border-radius:14px}
+/* bottom bar: plain icons, the Add button stays round */
+nav button .i3{--s:26px;background:none;box-shadow:none;filter:none;color:var(--mut)}
+nav button .i3 g{fill:currentColor}nav button .i3 .d,nav button .i3 text{fill:var(--bg)}nav button .i3 .s{stroke:currentColor}nav button .i3 .s.d2{stroke:var(--bg)}
+nav button[aria-current=page] .i3{transform:none;color:var(--acct)}
+nav button.plus .i3,nav button.plus[aria-current=page] .i3{--s:44px;opacity:1;margin:-8px 0 -2px;background:linear-gradient(155deg,var(--a),var(--b));border-radius:50%;box-shadow:0 4px 12px -4px var(--b)}
+nav button.plus .i3 g{fill:#fff}nav button.plus .i3 .d{fill:var(--b)}nav button.plus .i3 .s{stroke:#fff}
+/* rows: a little tighter */
+.li{padding:11px 14px;gap:10px}
+.pr{gap:10px;padding:11px 14px}
+.psum .pbig{font-size:30px}

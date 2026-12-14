@@ -83,3 +83,9 @@ If you've saved an OpenAI key in Settings → AI key, the + Add chat can use it 
 ### "Mark as paid" buttons
 Items in Coming up and the money-is-short list that aren't paid yet show a green "✓ Mark as paid" button (or "Mark as received" for income). It's an action, not a status: the "planned" tag shows the item isn't paid yet. Tapping it records the payment as of today.
 After tapping Mark as paid, the message at the bottom has an **Undo** button for about 7 seconds. Later on, open Records, tap the entry, set its date back, and save; a date after today makes it planned again.
+
+### Dec 14: Short before sweldo, simpler look, income check
+- Plan's money check now also shows the sweldo that comes after: "Then sweldo +₱17,500 on Dec 20, so you end at +₱X", plus an After sweldo row. When short, the advice names planned buys (like an oven) and offers a Move to [sweldo date] button, with Undo.
+- The status bar cover is now built by app.js with inline styles, so an old cached app.css or index.html can't leave it out. The service worker loads the newest files when online (cache only when offline or slow) and checks for updates each time the app comes back to the screen. Settings shows the version at the bottom.
+- Simpler look: smaller, flatter icons; the four quick actions are one row of small cards; plain icons in the bottom bar.
+- Income: a sweldo already typed in by hand (same amount, within 3 days) is linked to the repeating sweldo instead of being added twice. Records shows when entries have no wallet, since those count in Records but not in wallet balances.
