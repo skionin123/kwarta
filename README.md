@@ -79,3 +79,6 @@ If you've saved an OpenAI key in Settings → AI key, the + Add chat can use it 
 - Entries dated after today are planned: not taken from wallets or counted as spent until that day, shown in Coming up with a "planned" tag and a Paid button that records it as of today. Planned utang payments cover that month's due so it isn't listed twice.
 - Money going out shows with a minus sign in Coming up.
 - A solid bar now covers the iPhone status bar so content doesn't scroll under the clock.
+
+### "Mark as paid" buttons
+Items in Coming up and the money-is-short list that aren't paid yet show a green "✓ Mark as paid" button (or "Mark as received" for income). It's an action, not a status: the "planned" tag shows the item isn't paid yet. Tapping it records the payment as of today.

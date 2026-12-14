@@ -348,3 +348,10 @@ details.pset[open]>summary{border-bottom:1px solid var(--line)}
 @media(max-width:360px){.pr{gap:10px;padding:12px}.pr .pv input.mini{width:84px}.psum .pbig{font-size:28px}.pr.sub{padding-left:58px}}
 .tag.plan{background:rgba(140,200,255,.18);color:var(--blu)}
 .plannote{display:block;margin:6px 2px 0;color:var(--blu)}
+
+/* Mark as paid: an action button, not a status */
+button.mark{background:var(--card2);color:var(--grn);box-shadow:inset 0 0 0 1.5px var(--grn);font-weight:700;gap:5px;white-space:nowrap}
+button.mark i{font-style:normal;font-weight:800}
+.li .rt button.mark{padding:0 10px}
+@media (max-width:360px){.li .rt button.mark{font-size:11px;padding:0 8px}}
+.li .rt:has(button.mark){flex-direction:column;align-items:flex-end;gap:6px}
