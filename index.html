@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>Kwarta</title>
 <meta name="description" content="Kwarta: a private money tracker for expenses, income, savings and debts. Everything stays on your phone.">
 <meta name="theme-color" content="#ffd84a">
@@ -23,10 +23,29 @@
   <div class="slab"><div class="lbl" id="hmonth">Left this month</div><div id="left" class="big">₱0</div><div class="kpis" id="kpis"></div></div>
   <div class="sh"><h3>Wallets</h3><span class="num" id="hwtotal">₱0</span></div>
   <div class="card" id="hwallets"></div>
-  <div class="sh"><h3>Coming up · next 2 weeks</h3></div>
+  <div class="sh"><h3>Coming up</h3><span class="shr"><select id="srange" class="mini" aria-label="How far ahead"><option value="7">7 days</option><option value="14">2 weeks</option><option value="30">1 month</option><option value="90">3 months</option><option value="custom">Custom</option></select><input id="sdays" class="mini" type="number" inputmode="numeric" min="1" max="365" placeholder="Days" aria-label="Number of days" hidden><button class="link" data-go="upcoming">See all</button></span></div>
   <div class="card" id="soon"></div>
   <div class="sh"><h3>Recent</h3><button class="link" data-go="records">See all</button></div>
   <div class="card"><table class="tx"><tbody id="recent"></tbody></table></div>
+</section>
+
+<section id="v-upcoming" class="view" hidden>
+  <div class="sh"><h3>Bills, subscriptions, utang and sweldo</h3><select id="urange" class="mini" aria-label="How far ahead"><option value="30">1 month</option><option value="90">3 months</option><option value="180">6 months</option><option value="365">1 year</option></select></div>
+  <div id="ulist"></div>
+  <details class="add"><summary>Add a one-time due</summary>
+  <form id="uform" class="stackf">
+    <label class="f">What<input id="u-name" required placeholder="e.g. Tuition, BIR"></label>
+    <div class="grid2">
+      <label class="f">Amount (₱)<input id="u-amt" type="number" inputmode="decimal" step="0.01" min="0" required></label>
+      <label class="f">Due date<input id="u-date" type="date" required></label>
+      <label class="f">Money out or in<select id="u-kind"><option value="expense">Money out</option><option value="income">Money in</option></select></label>
+      <label class="f">Category<select id="u-cat"></select></label>
+    </div>
+    <label class="f">Wallet<select id="u-acc"></select></label>
+    <div class="btns"><button type="submit">Save</button></div>
+  </form>
+  </details>
+  <p class="note">Tap Paid when you pay a one-time due, and it goes to Records. Repeating items are in Settings → Repeating, and utang due days come from the Utang tab.</p>
 </section>
 
 <section id="v-records" class="view" hidden>
@@ -71,7 +90,7 @@
     <label class="f" id="a-goall" hidden>Savings goal<select id="a-goal"></select></label>
     <label class="f" id="a-accl"><span id="a-accn">Wallet</span><select id="a-acc"></select></label>
     <label class="f" id="a-tol" hidden>To wallet<select id="a-to"></select></label>
-    <label class="f">Note<input id="a-note" placeholder="e.g. lunch, Grab, Meralco"></label>
+    <label class="f">Note<input id="a-note" placeholder="e.g. Grab"></label>
     <label class="f">Date<input id="a-date" type="date" required></label>
     <div class="btns"><button type="submit">Save</button><button type="button" class="ghost" data-act="a-cancel" id="a-cancel" hidden>Cancel</button><button type="button" class="ghost" data-act="a-del" id="a-del" hidden>Delete</button></div>
   </form>
@@ -83,7 +102,7 @@
   <div id="dlist"></div>
   <details class="add"><summary id="dftitle">Add a debt</summary>
   <form id="dform" class="stackf">
-    <label class="f">Who or what (lender)<input id="d-name" required placeholder="e.g. Ana, Home Credit, SSS loan"></label>
+    <label class="f">Who or what (lender)<input id="d-name" required placeholder="e.g. Ana, Home Credit"></label>
     <div class="grid2">
       <label class="f">Total owed (₱)<input id="d-amt" type="number" inputmode="decimal" step="0.01" min="0" required></label>
       <label class="f">Monthly payment (₱)<input id="d-min" type="number" inputmode="decimal" step="0.01" min="0"></label>
@@ -102,19 +121,20 @@
 
 <section id="v-plan" class="view" hidden>
   <div class="sh"><h3>Income</h3></div>
-  <div class="card pad grid2">
-    <label class="f">Monthly income (₱)<input id="p-inc" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Blank = repeating sweldo"></label>
-    <label class="f">Spending money per payday (₱)<input id="p-living" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Blank = from your spending"></label>
+  <div class="card">
+    <label class="frow"><span>Monthly income<small>Auto uses your repeating sweldo</small></span><input id="p-inc" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Auto"></label>
+    <label class="frow"><span>Spending money per payday<small>Auto uses what you usually spend</small></span><input id="p-living" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Auto"></label>
   </div>
   <div class="sh"><h3>Every payday · Kada sweldo</h3></div>
   <div class="card pad" id="plan"></div>
   <div class="sh"><h3>Category budgets</h3></div>
-  <div class="card pad"><p class="note">Set a monthly limit for any category. Home warns you when you go over. Leave blank for no limit.</p><div id="budgets" class="grid2"></div></div>
+  <p class="note sh-note">Monthly limit per category. Home warns you when you go over.</p>
+  <div class="card" id="budgets"></div>
   <div class="sh"><h3>Ipon goals</h3></div>
   <div id="glist"></div>
   <details class="add"><summary id="gftitle">Add a goal</summary>
   <form id="gform" class="stackf">
-    <label class="f">Goal<input id="g-name" required placeholder="e.g. Emergency fund, New phone, Christmas"></label>
+    <label class="f">Goal<input id="g-name" required placeholder="e.g. Emergency fund"></label>
     <div class="grid2">
       <label class="f">Target (₱)<input id="g-target" type="number" inputmode="decimal" step="0.01" min="0" required></label>
       <label class="f">By when<input id="g-date" type="date"></label>
@@ -137,7 +157,7 @@
   <details class="add"><summary id="wftitle">Add a wallet</summary>
   <form id="wform" class="stackf">
     <div class="grid2">
-      <label class="f">Name<input id="w-name" required placeholder="e.g. GCash, BDO, Cash"></label>
+      <label class="f">Name<input id="w-name" required placeholder="e.g. GCash"></label>
       <label class="f">Money in it now (₱)<input id="w-start" type="number" inputmode="decimal" step="0.01"></label>
     </div>
     <label class="chk"><input type="checkbox" id="w-def"> Use this wallet by default</label>
@@ -149,10 +169,10 @@
   <div id="rlist"></div>
   <details class="add"><summary id="rftitle">Add a repeating item</summary>
   <form id="rform" class="stackf">
-    <label class="f">Name<input id="r-name" required placeholder="e.g. Sweldo, Netflix, Rent, PLDT"></label>
+    <label class="f">Name<input id="r-name" required placeholder="e.g. Sweldo, Netflix"></label>
     <div class="grid2">
       <label class="f">Amount (₱)<input id="r-amt" type="number" inputmode="decimal" step="0.01" min="0" required></label>
-      <label class="f">How often<select id="r-every"><option value="month">Every month</option><option value="semi">Twice a month (15th &amp; end of month)</option><option value="days15">Every 15 days</option><option value="week">Every week</option><option value="year">Every year</option></select></label>
+      <label class="f">How often<select id="r-every"><option value="month">Every month</option><option value="semi">Twice a month</option><option value="days15">Every 15 days</option><option value="week">Every week</option><option value="year">Every year</option></select></label>
       <label class="f">Money out or in<select id="r-kind"><option value="expense">Money out</option><option value="income">Money in</option></select></label>
       <label class="f">Category<select id="r-cat"></select></label>
     </div>

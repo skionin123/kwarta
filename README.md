@@ -40,3 +40,9 @@ A private money tracker that runs fully on your phone: expenses, income, savings
 ## AI reader (optional)
 
 If you've saved an OpenAI key in Settings → AI key, the + Add chat can use it to sort what you type (English, Bisaya, Tagalog or Taglish) and to read receipt photos and GCash or bank screenshots. It picks the type (expense, income, savings, utang payment, new utang, repeating, transfer), category, wallet, amount and date from your own lists. You always see the entry and can change it before Save. Questions stay on the phone. If the key is missing, the switch is off or OpenAI doesn't answer, Kwarta uses its own reader. Each use takes a little of your OpenAI credit.
+
+## Coming up and AI planning (Dec 2026)
+- Home → Coming up has a range picker (7 days, 2 weeks, 1 month, 3 months or a custom number of days). "See all" opens the full list grouped by month, with overdue items on top.
+- Add one-time dues (tuition, a fee, a padala) on a set date in Coming up. "Paid" or "Got it" records it and removes it.
+- With an OpenAI key, questions in the chat ("pila akong gasto?", "pwede ko mopalit ani?") are answered by the AI from your own numbers, in the language you wrote in.
+- With a key, Plan → Kada sweldo is split by the AI. Edit any amount, tap Refresh for a new split, or Use basic plan to go back to the fixed rules. Without a key, or if OpenAI fails, the app uses its own rules and answers.
