@@ -61,3 +61,9 @@ If you've saved an OpenAI key in Settings → AI key, the + Add chat can use it 
 - Utang "Paid" counts what you really paid, and paying more than is left shows a warning.
 - Moving a 31st bill's date to the 30th keeps it on month end.
 - Backup restore works on phones without Blob.text; old saved data loads with nothing lost.
+
+## 3D icon look (Dec 14 2026)
+- Soft 3D icons on every category, wallet (Cash, GCash/Maya, bank), utang, bill, subscription, goal, menu and settings row. They are drawn in icons.js, so nothing loads from outside.
+- Home: balance card with Spent today, Spent this month and Utang left, an eye button to hide amounts, and four big tiles: Add expense, Add income, Pay utang, Transfer.
+- Records and Settings open with icon grids. The Add form picks a category from an icon grid.
+- Dark green stays the default. Light is now a soft pastel look.

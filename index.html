@@ -14,30 +14,38 @@
 <link rel="stylesheet" href="app.css">
 <script>try{var k=JSON.parse(localStorage.getItem("kwarta-v2")||"{}");document.documentElement.dataset.theme=(k.settings&&k.settings.theme)||"dark"}catch(e){document.documentElement.dataset.theme="dark"}</script>
 </head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="kg" gradientUnits="userSpaceOnUse" x1="0" y1="2" x2="0" y2="22"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e2ebf6"/></linearGradient></defs></svg>
 <main>
-<header class="top"><button class="icon" id="back" data-go="home" aria-label="Back to Home" hidden>‹ Home</button><h1 id="vtitle">Kwarta</h1><span id="vtitle-home" hidden>Kwarta</span><button class="icon" id="gear" data-go="settings" aria-label="Settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></header>
+<header class="top"><button class="icon" id="back" data-go="home" aria-label="Back to Home" hidden>‹ Home</button><h1 id="vtitle">Kwarta</h1><span id="vtitle-home" hidden>Kwarta</span><button class="icon" id="gear" data-go="settings" aria-label="Settings"><i data-i="gear" class="sm"></i></button></header>
 <div id="install" class="banner" hidden><b>Install it first:</b> tap the Share button in Safari, then <b>Add to Home Screen</b>, and record from the Home Screen app. Entries made here in Safari stay in Safari. <button class="link" data-act="hide-install">Got it</button></div>
 <div id="backupnag" class="banner" hidden></div>
 
 <section id="v-home" class="view" hidden>
   <div id="budwarn" class="banner warn" hidden></div>
   <div class="hero">
-    <div class="lbl">Money you have now</div>
+    <div class="hrow"><div class="lbl">Money you have now</div><button type="button" class="eye" data-act="hidebal" id="eyebtn" aria-label="Hide amounts"></button></div>
     <div id="hwtotal" class="big">₱0</div>
+    <div class="chips3" id="hchips"></div>
     <div id="htrend"></div>
     <div id="hextra"></div>
   </div>
-  <div class="pills" role="group" aria-label="Show"><button type="button" data-tab="home:wallets" aria-pressed="true">Wallets</button><button type="button" data-tab="home:month" aria-pressed="false">This month</button></div>
+  <div class="tiles">
+    <button type="button" class="tile t-exp" data-quick="expense"><span>Add expense</span><i data-i="exp" class="lg"></i></button>
+    <button type="button" class="tile t-inc" data-quick="income"><span>Add income</span><i data-i="inc" class="lg"></i></button>
+    <button type="button" class="tile t-pay" data-quick="pay"><span>Pay utang</span><i data-i="utang" class="lg"></i></button>
+    <button type="button" class="tile t-swap" data-quick="transfer"><span>Transfer</span><i data-i="swap" class="lg"></i></button>
+  </div>
+  <div class="pills" role="group" aria-label="Show"><button type="button" data-tab="home:wallets" aria-pressed="true"><i data-i="wallet" class="xxs"></i>Wallets</button><button type="button" data-tab="home:month" aria-pressed="false"><i data-i="cal" class="xxs"></i>This month</button></div>
   <div data-pane="home:wallets"><div class="card" id="hwallets"></div></div>
   <div data-pane="home:month" hidden><div class="card pad"><div class="lbl" id="hmonth">Left this month</div><div id="left" class="mid">₱0</div><div class="kpis" id="kpis"></div></div></div>
-  <div class="sh"><h3>Coming up</h3><span class="shr"><select id="srange" class="mini" aria-label="How far ahead"><option value="7">7 days</option><option value="14">2 weeks</option><option value="30">1 month</option><option value="90">3 months</option><option value="custom">Custom</option></select><input id="sdays" class="mini" type="number" inputmode="numeric" min="1" max="365" placeholder="Days" aria-label="Number of days" hidden><button class="link" data-go="upcoming">See all</button></span></div>
+  <div class="sh"><h3><i data-i="bell" class="xs"></i>Coming up</h3><span class="shr"><select id="srange" class="mini" aria-label="How far ahead"><option value="7">7 days</option><option value="14">2 weeks</option><option value="30">1 month</option><option value="90">3 months</option><option value="custom">Custom</option></select><input id="sdays" class="mini" type="number" inputmode="numeric" min="1" max="365" placeholder="Days" aria-label="Number of days" hidden><button class="link" data-go="upcoming">See all</button></span></div>
   <div class="card" id="soon"></div>
-  <div class="sh"><h3>Recent</h3><button class="link" data-go="records">See all</button></div>
+  <div class="sh"><h3><i data-i="clock" class="xs"></i>Recent</h3><button class="link" data-go="records">See all</button></div>
   <div class="card"><table class="tx"><tbody id="recent"></tbody></table></div>
 </section>
 
 <section id="v-upcoming" class="view" hidden>
-  <div class="sh"><h3>Bills, subscriptions, utang and sweldo</h3><select id="urange" class="mini" aria-label="How far ahead"><option value="30">1 month</option><option value="90">3 months</option><option value="180">6 months</option><option value="365">1 year</option></select></div>
+  <div class="sh"><h3><i data-i="cal" class="xs"></i>Bills, subs, utang, sweldo</h3><select id="urange" class="mini" aria-label="How far ahead"><option value="30">1 month</option><option value="90">3 months</option><option value="180">6 months</option><option value="365">1 year</option></select></div>
   <div id="ulist"></div>
   <details class="add"><summary>Add a one-time due</summary>
   <form id="uform" class="stackf">
@@ -58,47 +66,47 @@
 <section id="v-records" class="view" hidden>
   <div class="mrow"><button class="ghost sm" data-act="prev" aria-label="Previous month">‹</button><h2 id="mname"></h2><button class="ghost sm" data-act="next" aria-label="Next month">›</button></div>
   <div class="card pad"><div class="lbl">Left for the month</div><div id="rleft" class="mid">₱0</div><div class="kpis" id="rkpis"></div></div>
-  <div class="pills" role="group" aria-label="Show"><button type="button" data-tab="rec:list" aria-pressed="true">Entries</button><button type="button" data-tab="rec:charts" aria-pressed="false">Analytics</button></div>
+  <div class="igrid" role="group" aria-label="Records menu"><button type="button" data-tab="rec:list" aria-pressed="true"><i data-i="list" class="md"></i><span>Entries</span></button><button type="button" data-tab="rec:charts" aria-pressed="false"><i data-i="chart" class="md"></i><span>Analytics</span></button><button type="button" data-go="upcoming"><i data-i="cal" class="md"></i><span>Coming up</span></button><button type="button" data-act="csv"><i data-i="down" class="md"></i><span>Export</span></button></div>
   <div data-pane="rec:list">
   <div class="r2"><input id="q" type="search" placeholder="Search all months" aria-label="Search entries"><select id="qf" aria-label="Filter"><option value="">All</option><option value="expense">Expenses</option><option value="income">Income</option><option value="pay">Debt pay</option><option value="save">Savings</option><option value="transfer">Transfers</option></select></div>
   <div class="card"><table class="tx"><tbody id="sheet"></tbody></table></div>
   <p class="note">Tap an entry to edit or delete it.</p>
   </div>
   <div data-pane="rec:charts" hidden>
-  <div class="sh"><h3>Where it went</h3></div>
+  <div class="sh"><h3><i data-i="pie" class="xs"></i>Where it went</h3></div>
   <div class="card pad"><p class="note" id="mom"></p><div id="proj"></div><div id="catbars"></div></div>
-  <div class="sh"><h3>By wallet</h3></div>
+  <div class="sh"><h3><i data-i="wallet" class="xs"></i>By wallet</h3></div>
   <div class="card pad" id="walbars"></div>
-  <div class="sh"><h3>Plan vs actual</h3></div>
+  <div class="sh"><h3><i data-i="gauge" class="xs"></i>Plan vs actual</h3></div>
   <div class="card pad" id="planbars"></div>
   </div>
 </section>
 
 <section id="v-chat" class="view">
-  <div class="seg2" role="group" aria-label="How to add"><button type="button" data-go="chat" aria-pressed="true">Chat or photo</button><button type="button" data-go="add" aria-pressed="false">Form</button></div>
+  <div class="seg2" role="group" aria-label="How to add"><button type="button" data-go="chat" aria-pressed="true"><i data-i="chat" class="xxs"></i>Chat or photo</button><button type="button" data-go="add" aria-pressed="false"><i data-i="list" class="xxs"></i>Form</button></div>
   <p class="note">Type what you spent, got or paid, like "250 pagkaon, 100 load". Tap the yellow camera for a receipt or a GCash or bank screenshot. Check it, then Save.</p>
   <div id="msgs" aria-live="polite"></div>
   <div class="chips" id="chips"></div>
   <form id="cform" class="composer">
-    <label class="cam" aria-label="Snap or choose a receipt or screenshot"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><input type="file" accept="image/*" id="cam"></label>
+    <label class="cam" aria-label="Snap or choose a receipt or screenshot"><i data-i="camera" class="cam3"></i><input type="file" accept="image/*" id="cam"></label>
     <input id="ctext" autocomplete="off" enterkeyhint="send" placeholder="e.g. 250 pagkaon, 100 load">
     <button type="submit">Send</button>
   </form>
 </section>
 
 <section id="v-add" class="view" hidden>
-  <div class="seg2" role="group" aria-label="How to add"><button type="button" data-go="chat" aria-pressed="true">Chat or photo</button><button type="button" data-go="add" aria-pressed="false">Form</button></div>
+  <div class="seg2" role="group" aria-label="How to add"><button type="button" data-go="chat" aria-pressed="true"><i data-i="chat" class="xxs"></i>Chat or photo</button><button type="button" data-go="add" aria-pressed="false"><i data-i="list" class="xxs"></i>Form</button></div>
   <h2 id="addtitle" class="ft">Add entry</h2>
   <form id="aform" class="stackf">
     <div class="seg" role="group" aria-label="Type" id="kindseg">
-      <button type="button" data-kind="expense" aria-pressed="true">Expense</button>
-      <button type="button" data-kind="income" aria-pressed="false">Income</button>
-      <button type="button" data-kind="save" aria-pressed="false">Savings</button>
-      <button type="button" data-kind="pay" aria-pressed="false">Debt pay</button>
-      <button type="button" data-kind="transfer" aria-pressed="false">Transfer</button>
+      <button type="button" data-kind="expense" aria-pressed="true"><i data-i="exp" class="sm"></i><span>Expense</span></button>
+      <button type="button" data-kind="income" aria-pressed="false"><i data-i="inc" class="sm"></i><span>Income</span></button>
+      <button type="button" data-kind="save" aria-pressed="false"><i data-i="piggy" class="sm"></i><span>Savings</span></button>
+      <button type="button" data-kind="pay" aria-pressed="false"><i data-i="utang" class="sm"></i><span>Debt pay</span></button>
+      <button type="button" data-kind="transfer" aria-pressed="false"><i data-i="swap" class="sm"></i><span>Transfer</span></button>
     </div>
     <label class="f">Amount (₱)<input id="a-amt" type="number" inputmode="decimal" step="0.01" min="0" required></label>
-    <label class="f" id="a-catl">Category<select id="a-cat"></select></label>
+    <div class="f" id="a-catl"><span>Category</span><div class="cgrid" id="a-catgrid" role="group" aria-label="Category"></div><select id="a-cat" class="vh" tabindex="-1" aria-hidden="true"></select></div>
     <label class="f" id="a-debtl" hidden>Which debt<select id="a-debt"></select></label>
     <label class="f" id="a-goall" hidden>Savings goal<select id="a-goal"></select></label>
     <label class="f" id="a-accl"><span id="a-accn">Wallet</span><select id="a-acc"></select></label>
@@ -110,8 +118,8 @@
 </section>
 
 <section id="v-utang" class="view" hidden>
-  <div class="hero sm"><div class="lbl">Total utang left to pay</div><div class="big" id="dtotal">₱0</div><div id="dsum"></div></div>
-  <div class="sh"><h3>Your debts</h3></div>
+  <div class="hero sm"><div class="hrow"><div class="lbl">Total utang left to pay</div><i data-i="utang" class="md"></i></div><div class="big" id="dtotal">₱0</div><div id="dsum"></div></div>
+  <div class="sh"><h3><i data-i="list" class="xs"></i>Your debts</h3></div>
   <div id="dlist"></div>
   <details class="add"><summary id="dftitle">Add a debt</summary>
   <form id="dform" class="stackf">
@@ -125,7 +133,7 @@
     <div class="btns"><button type="submit">Save debt</button><button type="button" class="ghost" data-act="d-cancel" id="d-cancel" hidden>Cancel</button><button type="button" class="ghost" data-act="d-del" id="d-del" hidden>Delete</button></div>
   </form>
   </details>
-  <div class="sh"><h3>Payoff plan · when each is paid off</h3></div>
+  <div class="sh"><h3><i data-i="target" class="xs"></i>Payoff plan</h3></div>
   <div class="card pad">
     <label class="f">Extra utang money goes to<select id="p-method"><option value="auto">Let Kwarta pick</option><option value="avalanche">Highest interest first</option><option value="snowball">Smallest balance first</option></select></label>
     <div id="order"></div>
@@ -133,19 +141,19 @@
 </section>
 
 <section id="v-plan" class="view" hidden>
-  <div class="sh"><h3>Money now vs what's coming</h3></div>
+  <div class="sh"><h3><i data-i="wallet" class="xs"></i>Money now vs what's coming</h3></div>
   <div class="card pad" id="cash"></div>
-  <div class="sh"><h3>Every payday · Kada sweldo</h3></div>
+  <div class="sh"><h3><i data-i="pie" class="xs"></i>Every payday · Kada sweldo</h3></div>
   <div class="card pad" id="plan"></div>
-  <div class="sh"><h3>Income and spending money</h3></div>
+  <div class="sh"><h3><i data-i="note" class="xs"></i>Income and spending money</h3></div>
   <div class="card">
     <label class="frow"><span>Monthly income<small>Auto uses your repeating sweldo</small></span><input id="p-inc" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Auto"></label>
     <label class="frow"><span>Spending money per payday<small>Auto uses what you usually spend</small></span><input id="p-living" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Auto"></label>
   </div>
-  <div class="sh"><h3>Category budgets</h3></div>
+  <div class="sh"><h3><i data-i="gauge" class="xs"></i>Category budgets</h3></div>
   <p class="note sh-note">Monthly limit per category. Home warns you when you go over.</p>
   <div class="card" id="budgets"></div>
-  <div class="sh"><h3>Ipon goals</h3></div>
+  <div class="sh"><h3><i data-i="piggy" class="xs"></i>Ipon goals</h3></div>
   <div id="glist"></div>
   <details class="add"><summary id="gftitle">Add a goal</summary>
   <form id="gform" class="stackf">
@@ -157,18 +165,19 @@
     <div class="btns"><button type="submit">Save goal</button><button type="button" class="ghost" data-act="g-cancel" id="g-cancel" hidden>Cancel</button><button type="button" class="ghost" data-act="g-del" id="g-del" hidden>Delete</button></div>
   </form>
   </details>
-  <div class="sh"><h3>Tips for this month</h3></div>
+  <div class="sh"><h3><i data-i="bulb" class="xs"></i>Tips for this month</h3></div>
   <div class="card pad"><ul id="tips" class="tips"></ul><p class="note">A general budgeting guide based on your numbers. Not financial or investment advice.</p></div>
-  <div class="sh"><h3>Ask AI (optional)</h3></div>
+  <div class="sh"><h3><i data-i="spark" class="xs"></i>Ask AI (optional)</h3></div>
   <div class="card pad" id="ai"></div>
 </section>
 
 <section id="v-settings" class="view" hidden>
-  <div class="sh"><h3>Look</h3></div>
-  <div class="pills" role="group" aria-label="Theme" id="themeset"><button type="button" data-theme-set="dark" aria-pressed="true">Dark green</button><button type="button" data-theme-set="light" aria-pressed="false">Light</button><button type="button" data-theme-set="auto" aria-pressed="false">Match phone</button></div>
-  <div class="sh"><h3>You</h3></div>
+  <div class="igrid g3" role="group" aria-label="Settings menu"><button type="button" data-jump="s-look"><i data-i="palette" class="md"></i><span>Look</span></button><button type="button" data-jump="s-you"><i data-i="person" class="md"></i><span>You & PIN</span></button><button type="button" data-jump="s-wallets"><i data-i="wallet" class="md"></i><span>Wallets</span></button><button type="button" data-jump="s-repeat"><i data-i="repeat" class="md"></i><span>Repeating</span></button><button type="button" data-jump="s-backup"><i data-i="cloud" class="md"></i><span>Backup</span></button><button type="button" data-jump="s-ai"><i data-i="key" class="md"></i><span>AI key</span></button></div>
+  <div class="sh" id="s-look"><h3><i data-i="palette" class="xs"></i>Look</h3></div>
+  <div class="pills" role="group" aria-label="Theme" id="themeset"><button type="button" data-theme-set="dark" aria-pressed="true">Dark green</button><button type="button" data-theme-set="light" aria-pressed="false">Light pastel</button><button type="button" data-theme-set="auto" aria-pressed="false">Match phone</button></div>
+  <div class="sh" id="s-you"><h3><i data-i="person" class="xs"></i>You</h3></div>
   <div class="card pad" id="lockset"></div>
-  <div class="sh"><h3>Wallets</h3><span class="num" id="wtotal">₱0</span></div>
+  <div class="sh" id="s-wallets"><h3><i data-i="wallet" class="xs"></i>Wallets</h3><span class="num" id="wtotal">₱0</span></div>
   <div id="wlist"></div>
   <div class="btns" id="wquick"></div>
   <details class="add"><summary id="wftitle">Add a wallet</summary>
@@ -181,7 +190,7 @@
     <div class="btns"><button type="submit">Save wallet</button><button type="button" class="ghost" data-act="w-cancel" id="w-cancel" hidden>Cancel</button><button type="button" class="ghost" data-act="w-del" id="w-del" hidden>Delete</button></div>
   </form>
   </details>
-  <div class="sh"><h3>Repeating · sweldo, subscriptions, bills</h3></div>
+  <div class="sh" id="s-repeat"><h3><i data-i="repeat" class="xs"></i>Repeating · sweldo, subs, bills</h3></div>
   <p class="note">Each one logs itself to Records when it comes due, as long as you open the app. Money out: <b id="rtotal" class="num">₱0</b> a month.</p>
   <div id="rlist"></div>
   <details class="add"><summary id="rftitle">Add a repeating item</summary>
@@ -198,7 +207,7 @@
     <div class="btns"><button type="submit">Save</button><button type="button" class="ghost" data-act="r-cancel" id="r-cancel" hidden>Cancel</button><button type="button" class="ghost" data-act="r-del" id="r-del" hidden>Delete</button></div>
   </form>
   </details>
-  <div class="sh"><h3>Backup &amp; export</h3></div>
+  <div class="sh" id="s-backup"><h3><i data-i="cloud" class="xs"></i>Backup &amp; export</h3></div>
   <div class="card pad">
     <p class="note" id="storeinfo"></p>
     <p class="note">Your records live only on this phone. To keep a copy, tap <b>Save backup</b>, pick <b>Save to Files</b>, then <b>iCloud Drive</b>. On a new phone, tap <b>Restore backup</b> and pick that file.</p>
@@ -209,20 +218,21 @@
     </div>
     <p class="note" id="lastbk"></p>
   </div>
-  <div class="sh"><h3>AI key</h3></div>
+  <div class="sh" id="s-ai"><h3><i data-i="key" class="xs"></i>AI key</h3></div>
   <div class="card pad" id="aikey"></div>
 </section>
 </main>
 
 <nav aria-label="Sections">
-  <button data-go="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9H5v-9"/></svg>Home</button>
-  <button data-go="records"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Records</button>
-  <button data-go="chat" class="plus" aria-label="Add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add</button>
-  <button data-go="utang"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h3"/></svg>Utang</button>
-  <button data-go="plan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l6 5"/></svg>Plan</button>
+  <button data-go="home"><i data-i="house" class="nv"></i>Home</button>
+  <button data-go="records"><i data-i="chart" class="nv"></i>Records</button>
+  <button data-go="chat" class="plus" aria-label="Add"><i data-i="plus" class="nv"></i>Add</button>
+  <button data-go="utang"><i data-i="utang" class="nv"></i>Utang</button>
+  <button data-go="plan"><i data-i="pie" class="nv"></i>Plan</button>
 </nav>
 <div id="toast" hidden></div>
 <div id="lock" hidden><div class="lockbox"><h2>Kwarta</h2><p class="sub">Enter your PIN</p><input id="pin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="off" maxlength="8" aria-label="PIN"><button data-act="unlock">Unlock</button><p class="note" id="lockmsg"></p><button class="link" data-act="forgot">Forgot PIN?</button></div></div>
+<script src="icons.js"></script>
 <script src="parse.js"></script>
 <script src="app.js"></script>
 </body></html>
