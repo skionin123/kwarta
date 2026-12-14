@@ -82,3 +82,4 @@ If you've saved an OpenAI key in Settings → AI key, the + Add chat can use it 
 
 ### "Mark as paid" buttons
 Items in Coming up and the money-is-short list that aren't paid yet show a green "✓ Mark as paid" button (or "Mark as received" for income). It's an action, not a status: the "planned" tag shows the item isn't paid yet. Tapping it records the payment as of today.
+After tapping Mark as paid, the message at the bottom has an **Undo** button for about 7 seconds. Later on, open Records, tap the entry, set its date back, and save; a date after today makes it planned again.
