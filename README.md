@@ -67,3 +67,9 @@ If you've saved an OpenAI key in Settings → AI key, the + Add chat can use it 
 - Home: balance card with Spent today, Spent this month and Utang left, an eye button to hide amounts, and four big tiles: Add expense, Add income, Pay utang, Transfer.
 - Records and Settings open with icon grids. The Add form picks a category from an icon grid.
 - Dark green stays the default. Light is now a soft pastel look.
+
+## Leave a big utang out of totals (Dec 14 2026)
+- Each utang has a "Leave out of totals" button on its card, and the same switch in Edit.
+- When it's on, its balance isn't counted in Utang left (Home and the Utang tab) or the paid bar. Its monthly payment still shows in Coming up and Plan, unless you also tick "Also leave its monthly payment out of Coming up and Plan".
+- Left-out utang sit in a folded "Left out of totals" section at the bottom of the Utang tab.
+- Debts can be sorted: smallest left first (default), biggest first, next due date, or name.

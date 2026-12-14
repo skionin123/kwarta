@@ -119,7 +119,7 @@
 
 <section id="v-utang" class="view" hidden>
   <div class="hero sm"><div class="hrow"><div class="lbl">Total utang left to pay</div><i data-i="utang" class="md"></i></div><div class="big" id="dtotal">₱0</div><div id="dsum"></div></div>
-  <div class="sh"><h3><i data-i="list" class="xs"></i>Your debts</h3></div>
+  <div class="sh"><h3><i data-i="list" class="xs"></i>Your debts</h3><label id="dsortw" class="sortw" hidden><span class="vh">Sort debts</span><select id="dsort" class="mini"><option value="small">Smallest left first</option><option value="big">Biggest left first</option><option value="due">Next due date</option><option value="name">Name A to Z</option></select></label></div>
   <div id="dlist"></div>
   <details class="add"><summary id="dftitle">Add a debt</summary>
   <form id="dform" class="stackf">
@@ -130,6 +130,8 @@
       <label class="f">Interest % a month<input id="d-rate" type="number" inputmode="decimal" step="0.01" min="0" placeholder="optional"></label>
       <label class="f">Due day of month<input id="d-due" type="number" inputmode="numeric" min="1" max="31" placeholder="e.g. 15"></label>
     </div>
+    <label class="chk"><input type="checkbox" id="d-out"> Leave out of totals (for a big one like a car loan)</label>
+    <label class="chk sub" id="d-outpayw" hidden><input type="checkbox" id="d-outpay"> Also leave its monthly payment out of Coming up and Plan</label>
     <div class="btns"><button type="submit">Save debt</button><button type="button" class="ghost" data-act="d-cancel" id="d-cancel" hidden>Cancel</button><button type="button" class="ghost" data-act="d-del" id="d-del" hidden>Delete</button></div>
   </form>
   </details>

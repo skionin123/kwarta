@@ -31,6 +31,7 @@ function put(kind,obj){const a=S[kind],i=a.findIndex(x=>x.id===obj.id);if(i>=0)a
 function remove(kind,id){S[kind]=S[kind].filter(x=>x.id!==id);persist();render()}
 function setSettings(o){S.settings={...S.settings,...o};persist();render()}
 
+let outOpen=false;
 let view='chat',month=ym(today()),editTx=null,editDebt=null,editRec=null,editAcc=null,editGoal=null,akind='expense';
 function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2600)}
 
@@ -76,7 +77,7 @@ function budgetStatus(m){const s=sums(m),B=budgets(),over=[],near=[];for(const [
 function dueList(days,withOverdue){
   const t=today(),end=dstr(new Date(Date.now()+days*864e5)),out=[];
   for(const r of S.recur){if(r.paused)continue;let d=r.next,g=0;while(d&&d<=end&&g++<400){if(d>t)out.push({src:'recur',id:r.id,name:r.name,next:d,amount:+r.amount,rk:r.rk,cat:r.category});d=addEvery(d,r.every,r.day)}}
-  const now=new Date();for(const x of S.debts){if(!(+x.due>0)||bal(x)<=0)continue;const cy=debtCycle(x);let rem=bal(x);for(let k=0;k<=days&&rem>0.5;k++){const dt=new Date(now.getFullYear(),now.getMonth(),now.getDate()+k);const last=new Date(dt.getFullYear(),dt.getMonth()+1,0).getDate();if(dt.getDate()===Math.min(+x.due,last)){const ds2=dstr(dt);const amt=Math.min(rem,cy&&ds2===cy.next?cy.left:(+x.min||rem));rem-=amt;if(amt>0.5)out.push({src:'debt',id:x.id,name:'Utang: '+x.name+(cy&&ds2===cy.next&&cy.moved?' (rest)':''),next:cy&&ds2===cy.next&&cy.moved?cy.moved:ds2,amount:amt,rk:'expense',part:cy&&ds2===cy.next&&cy.paid>0?cy.paid:0})}}}
+  const now=new Date();for(const x of S.debts){if(!(+x.due>0)||bal(x)<=0||!inPlan(x))continue;const cy=debtCycle(x);let rem=bal(x);for(let k=0;k<=days&&rem>0.5;k++){const dt=new Date(now.getFullYear(),now.getMonth(),now.getDate()+k);const last=new Date(dt.getFullYear(),dt.getMonth()+1,0).getDate();if(dt.getDate()===Math.min(+x.due,last)){const ds2=dstr(dt);const amt=Math.min(rem,cy&&ds2===cy.next?cy.left:(+x.min||rem));rem-=amt;if(amt>0.5)out.push({src:'debt',id:x.id,name:'Utang: '+x.name+(cy&&ds2===cy.next&&cy.moved?' (rest)':''),next:cy&&ds2===cy.next&&cy.moved?cy.moved:ds2,amount:amt,rk:'expense',part:cy&&ds2===cy.next&&cy.paid>0?cy.paid:0})}}}
   for(const u of S.dues||[]){if(u.date<=end&&(withOverdue||u.date>=t))out.push({src:'due',id:u.id,name:u.name,next:u.date,amount:+u.amount,rk:u.rk||'expense',over:u.date<t,cat:u.category})}
   return out.filter(r=>r.next<=end).sort((a,b)=>a.next.localeCompare(b.next));
 }
@@ -97,6 +98,8 @@ function renderUpcoming(){
 /* ---------- numbers ---------- */
 const paid=d=>S.tx.filter(t=>t.kind==='pay'&&t.debtId===d.id).reduce((a,t)=>a+(+t.amount||0),0);
 const bal=d=>Math.max(0,(+d.amount||0)-paid(d));
+const inTot=d=>!d.out, inPlan=d=>!(d.out&&d.outPay);
+const utangLeft=()=>S.debts.filter(inTot).reduce((a,d)=>a+bal(d),0);
 function dueDateOn(d,y,m){const last=new Date(y,m+1,0);return dstr(new Date(last.getFullYear(),last.getMonth(),Math.min(+d.due,last.getDate())))}
 function debtCycle(d){ // this month's due: how much was due, paid so far, still left (with any unpaid part from the last due carried over)
   if(!(+d.due>0))return null;const t=today(),n=new Date();const y=n.getFullYear();let m=n.getMonth();
@@ -142,7 +145,7 @@ function debtOrder(act){
 }
 function payday(){
   const II=incomeInfo();const {I,ppm,RT}=II;
-  const act=S.debts.filter(d=>bal(d)>0);
+  const act=S.debts.filter(d=>bal(d)>0&&inPlan(d));
   const inc=I/ppm, fixed=RT.out/ppm;
   const h=histLiving();
   let living=+S.settings.living>0?+S.settings.living:h!=null?h/ppm:I*.35/ppm;
@@ -235,7 +238,7 @@ function renderHome(){
   const bs=budgetStatus(CM);const bw=$('#budwarn');bw.hidden=!(bs.over.length||bs.near.length);
   if(!bw.hidden)bw.textContent=[...bs.over.map(([c,v,l])=>`${c} is ${peso(v-l)} over its ${peso(l)} budget.`),...bs.near.map(([c,v,l])=>`${c} has ${peso(l-v)} left of its ${peso(l)} budget.`)].join(' ');
   const HT=S.accounts.reduce((t,a)=>t+accBal(a),0);$('#hwtotal').textContent=hid()?'₱ ••••••':peso(HT);
-  {const T=today(),sp=S.tx.filter(t=>t.kind==='expense'&&t.date===T).reduce((a,t)=>a+(+t.amount||0),0),ut=S.debts.reduce((a,d)=>a+bal(d),0),h=v=>hid()?'₱ ••••':peso(v);
+  {const T=today(),sp=S.tx.filter(t=>t.kind==='expense'&&t.date===T).reduce((a,t)=>a+(+t.amount||0),0),ut=utangLeft(),h=v=>hid()?'₱ ••••':peso(v);
    $('#hchips').innerHTML=[['Spent today',h(sp)],['Spent in '+MONTHS[mo-1].slice(0,3),h(s.exp)],['Utang left',h(ut)]].map(c=>`<div><span>${c[0]}</span><b>${c[1]}</b></div>`).join('');
    const eb=$('#eyebtn');eb.innerHTML=IC.ico(hid()?'eyeoff':'eye','xs');eb.setAttribute('aria-label',hid()?'Show amounts':'Hide amounts')}
   if(!$('#hwallets').contains(document.activeElement))$('#hwallets').innerHTML=S.accounts.length?S.accounts.map(a=>a.id===adjOpen?`<form class="li adjf" data-adjform="${esc(a.id)}"><span class="lt">${IC.wallet(a.name,'sm')}<span>${esc(a.name)}</span></span><span class="rt"><input class="mini amt" type="number" inputmode="decimal" step="0.01" value="${Math.round(accBal(a)*100)/100}" aria-label="Money in ${esc(a.name)} now"><button class="sm" type="submit">Save</button><button class="ghost sm" type="button" data-act="adj-cancel">✕</button></span></form>`
@@ -306,18 +309,26 @@ function renderWallet(){
     return `<div class="debt"><div class="t"><span class="lt">${IC.ico(sv>=g.target?'check':'piggy')}<b>${esc(g.name)}</b></span><span class="num">${sv>=g.target?'Reached!':peso(sv)+' of '+peso(g.target)}</span></div><div class="meta">${esc(need.trim()||(g.date?'By '+nice(g.date)+' '+g.date.slice(0,4):''))}</div><div class="trk"><i class="y" style="width:${pc.toFixed(1)}%"></i></div><div class="btns" style="margin-top:10px"><button class="sm" data-savegoal="${esc(g.id)}">Add savings</button><button class="ghost sm" data-editgoal="${esc(g.id)}">Edit</button></div></div>`}).join('')
     :`<div class="empty">No goals yet. Add one, then chat "ipon 2k" and pick the goal.</div>`;
 }
-function renderDebts(){
-  const tot=S.debts.reduce((a,d)=>a+bal(d),0);$('#dtotal').textContent=peso(tot);
-  {const ow=S.debts.reduce((a,d)=>a+(+d.amount||0),0),pd=S.debts.reduce((a,d)=>a+paid(d),0),pc=ow?Math.min(100,(ow-tot)/ow*100):0;let due=0,dp=0;for(const d of S.debts){if(bal(d)<=0)continue;const cy=debtCycle(d);if(cy&&cy.due>0){due+=cy.due;dp+=cy.paid}}
-   $('#dsum').innerHTML=S.debts.length?`<div class="trk lg"><i class="y" style="width:${pc.toFixed(1)}%"></i></div><div class="hdelta"><span>Paid <b class="up">${peso(pd)}</b></span><span>${Math.round(pc)}% done</span><span>Left <b>${peso(tot)}</b></span></div>${due>0?`<p class="hnote">Next due dates: paid ${peso(dp)} of ${peso(due)}${due-dp>0.5?`, <b class="bad">${peso(due-dp)} still to pay</b>`:', all done'}.</p>`:''}`:'';}
-  $('#dlist').innerHTML=S.debts.length?[...S.debts].sort((a,b)=>bal(b)-bal(a)).map(d=>{
+const DSORT={small:['Smallest left first',(a,b)=>bal(a)-bal(b)],big:['Biggest left first',(a,b)=>bal(b)-bal(a)],due:['Next due date',(a,b)=>((debtCycle(a)||{}).next||'9999').localeCompare((debtCycle(b)||{}).next||'9999')||bal(a)-bal(b)],name:['Name A to Z',(a,b)=>String(a.name).localeCompare(String(b.name))]};
+function debtSort(L){const k=DSORT[S.settings.debtSort]?S.settings.debtSort:'small';return [...L].sort((a,b)=>((bal(a)<=0)-(bal(b)<=0))||DSORT[k][1](a,b))}
+function debtCard(d){
     const b=bal(d),p=+d.amount?Math.min(100,(1-b/(+d.amount))*100):0;
     const meta=[`Paid ${peso(paid(d))} of ${peso(d.amount)}`,+d.min?`${peso(d.min)} a month`:'',+d.rate?`${d.rate}% a month`:'',+d.due?`due every ${d.due}th`:''].filter(Boolean).join(' · ');
-    const cy=b>0?debtCycle(d):null;const H=S.tx.filter(t=>t.kind==='pay'&&t.debtId===d.id).sort((x,y)=>y.date.localeCompare(x.date));
+    const cy=b>0&&inPlan(d)?debtCycle(d):null;const H=S.tx.filter(t=>t.kind==='pay'&&t.debtId===d.id).sort((x,y)=>y.date.localeCompare(x.date));
     const cyl=cy&&cy.due>0?`<div class="meta">Due ${esc(nice(cy.next))}: paid ${peso(cy.paid)} of ${peso(cy.due)}${cy.carried?` (includes ${peso(cy.carried)} unpaid from last month)`:''} · ${cy.left>0.5?`<span class="over">${peso(cy.left)} still to pay${cy.moved?' by '+esc(nice(cy.moved)):''}</span>`:'done for this month'}</div>`:'';
+    const outl=d.out?`<div class="meta outtag">${IC.ico('eyeoff','xxs')}<span>${d.outPay?'Not in totals, Coming up or Plan':'Not in totals. Its monthly payment still shows in Coming up and Plan.'}</span></div>`:'';
     const hist=H.length?`<details class="hist"><summary>Payment history (${H.length})</summary>${H.slice(0,24).map(t=>`<div class="li"><span>${esc(nice(t.date))} ${t.date.slice(0,4)}${t.note?`<div class="note">${esc(t.note)}</div>`:''}</span><span class="num pay">-${peso(t.amount)}</span></div>`).join('')}</details>`:'';
-    return `<div class="debt"><div class="t"><span class="lt">${IC.ico(b>0?'utang':'check')}<b>${esc(d.name)}</b></span><span class="num">${b>0?peso(b)+' left':'Paid off!'}</span></div><div class="meta">${esc(meta)}</div>${cyl}<div class="trk"><i class="y" style="width:${p.toFixed(1)}%"></i></div>${hist}<div class="btns" style="margin-top:10px">${b>0?`<button class="sm" data-pay="${esc(d.id)}">Pay</button>`:''}<button class="ghost sm" data-editdebt="${esc(d.id)}">Edit</button></div></div>`}).join('')
-    :`<div class="empty">No debts listed. Add one below, or chat "nangutang ko 5000 kang Ana".</div>`;
+    return `<div class="debt${d.out?' isout':''}"><div class="t"><span class="lt">${IC.ico(b>0?'utang':'check')}<b>${esc(d.name)}</b></span><span class="num">${b>0?peso(b)+' left':'Paid off!'}</span></div><div class="meta">${esc(meta)}</div>${outl}${cyl}<div class="trk"><i class="y" style="width:${p.toFixed(1)}%"></i></div>${hist}<div class="btns" style="margin-top:10px">${b>0?`<button class="sm" data-pay="${esc(d.id)}">Pay</button>`:''}<button class="ghost sm" data-editdebt="${esc(d.id)}">Edit</button><button class="ghost sm" data-debtout="${esc(d.id)}">${d.out?'Count in totals':'Leave out of totals'}</button></div></div>`}
+function renderDebts(){
+  const IN=S.debts.filter(inTot),OUT=S.debts.filter(d=>!inTot(d));
+  const tot=IN.reduce((a,d)=>a+bal(d),0);$('#dtotal').textContent=peso(tot);
+  {const ow=IN.reduce((a,d)=>a+(+d.amount||0),0),pd=IN.reduce((a,d)=>a+paid(d),0),pc=ow?Math.min(100,(ow-tot)/ow*100):0;let due=0,dp=0;for(const d of IN){if(bal(d)<=0)continue;const cy=debtCycle(d);if(cy&&cy.due>0){due+=cy.due;dp+=cy.paid}}
+   const ot=OUT.reduce((a,d)=>a+bal(d),0);
+   $('#dsum').innerHTML=(IN.length?`<div class="trk lg"><i class="y" style="width:${pc.toFixed(1)}%"></i></div><div class="hdelta"><span>Paid <b class="up">${peso(pd)}</b></span><span>${Math.round(pc)}% done</span><span>Left <b>${peso(tot)}</b></span></div>${due>0?`<p class="hnote">Next due dates: paid ${peso(dp)} of ${peso(due)}${due-dp>0.5?`, <b class="bad">${peso(due-dp)} still to pay</b>`:', all done'}.</p>`:''}`:'')+(OUT.length?`<p class="hnote">Not counted: ${OUT.length} left out (${peso(ot)}), at the bottom.</p>`:'');}
+  const k=DSORT[S.settings.debtSort]?S.settings.debtSort:'small';
+  $('#dsortw').hidden=IN.length<2;$('#dsort').value=k;
+  $('#dlist').innerHTML=(IN.length?debtSort(IN).map(debtCard).join(''):S.debts.length?`<div class="empty">All your debts are left out of totals. They're below.</div>`:`<div class="empty">No debts listed. Add one below, or chat "nangutang ko 5000 kang Ana".</div>`)
+    +(OUT.length?`<details class="outsec"${outOpen?' open':''}><summary><span class="lt">${IC.ico('eyeoff','xs')}<span>Left out of totals (${OUT.length})</span></span><span class="num">${peso(OUT.reduce((a,d)=>a+bal(d),0))}</span></summary><p class="note">These aren't counted in Utang left or the paid bar, so your smaller debts are easier to see. Tap Count in totals to bring one back.</p>${debtSort(OUT).map(debtCard).join('')}</details>`:'');
 }
 function renderRecur(){
   const RT=recurTotals();
@@ -411,12 +422,15 @@ $('#aform').addEventListener('submit',e=>{e.preventDefault();
 });
 
 /* ---------- debt form ---------- */
-function resetDebt(){editDebt=null;['#d-name','#d-amt','#d-min','#d-rate','#d-due'].forEach(s=>$(s).value='');$('#dftitle').textContent='Add a debt';{const d=$('#dform').closest('details');if(d)d.open=false};$('#d-cancel').hidden=true;$('#d-del').hidden=true;$('#d-del').textContent='Delete'}
+function resetDebt(){editDebt=null;['#d-name','#d-amt','#d-min','#d-rate','#d-due'].forEach(s=>$(s).value='');$('#d-out').checked=false;$('#d-outpay').checked=false;$('#d-outpayw').hidden=true;$('#dftitle').textContent='Add a debt';{const d=$('#dform').closest('details');if(d)d.open=false};$('#d-cancel').hidden=true;$('#d-del').hidden=true;$('#d-del').textContent='Delete'}
 $('#dform').addEventListener('submit',e=>{e.preventDefault();
   const amt=+$('#d-amt').value;if(!(amt>0))return toast('Put the total owed.');
-  const d={id:editDebt?.id||uid(),ts:editDebt?.ts||new Date().toISOString(),name:$('#d-name').value.trim().slice(0,60)||'Debt',amount:amt,min:+$('#d-min').value||0,rate:+$('#d-rate').value||0,due:+$('#d-due').value||0};
+  const out=$('#d-out').checked;const d={...(editDebt||{}),out,outPay:out&&$('#d-outpay').checked,id:editDebt?.id||uid(),ts:editDebt?.ts||new Date().toISOString(),name:$('#d-name').value.trim().slice(0,60)||'Debt',amount:amt,min:+$('#d-min').value||0,rate:+$('#d-rate').value||0,due:+$('#d-due').value||0};
   put('debts',d);toast(editDebt?'Debt updated':'Debt saved');resetDebt();
 });
+$('#d-out').addEventListener('change',e=>{$('#d-outpayw').hidden=!e.target.checked;if(!e.target.checked)$('#d-outpay').checked=false});
+$('#dsort').addEventListener('change',e=>setSettings({debtSort:e.target.value}));
+$('#dlist').addEventListener('toggle',e=>{if(e.target.classList&&e.target.classList.contains('outsec'))outOpen=e.target.open},true);
 $('#p-inc').addEventListener('change',e=>setSettings({income:+e.target.value||0}));
 $('#p-living').addEventListener('change',e=>setSettings({living:+e.target.value||0}));
 $('#p-method').addEventListener('change',e=>setSettings({payMethod:e.target.value}));
@@ -543,7 +557,7 @@ function answerQuestion(q){
   const s=sums(month);const [y,mo]=month.split('-').map(Number);const mn=MONTHS[mo-1];
   if(q.category==='Subscriptions'||/subscri|repeat|balik|bayronon|bills/i.test(q.text)){const RT=recurTotals();const L=S.recur.filter(r=>!r.paused&&r.rk!=='income');return L.length?`Your subscriptions and repeating bills come to ${peso(RT.out)} a month: ${L.map(r=>r.name+' '+peso(r.amount)+(r.every==='year'?' a year':r.every==='week'?' a week':'')).join(', ')}.`:'No subscriptions saved yet. Try "netflix 549 monthly".'}
   if(q.category)return `You've spent ${peso(s.cat[q.category]||0)} on ${q.category} in ${mn}.`;
-  if(/utang|debt|loan/i.test(q.text))return `You have ${peso(S.debts.reduce((a,d)=>a+bal(d),0))} left in debts.`;
+  if(/utang|debt|loan/i.test(q.text)){const o=S.debts.filter(d=>!inTot(d)).reduce((a,d)=>a+bal(d),0);return `You have ${peso(utangLeft())} left in debts${o>0.5?`, plus ${peso(o)} in debts you left out of totals`:''}.`}
   if(/ipon|sav/i.test(q.text))return `You've saved ${peso(s.sav)} in ${mn}.`;
   if(/kita|income|sweldo/i.test(q.text))return `Your income in ${mn} is ${peso(s.inc)}.`;
   return `${mn} so far: income ${peso(s.inc)}, spent ${peso(s.exp)}, saved ${peso(s.sav)}, debts paid ${peso(s.pay)}. Left: ${peso(s.left)}.`;
@@ -795,7 +809,7 @@ function qData(){
     income:{monthly:r0(p.I),perPayday:r0(p.inc),payFrequency:p.every,nextPaydays:p.dates.slice(0,3)},
     wallets:S.accounts.map(a=>({name:a.name,balance:r0(accBal(a))})),
     repeating:S.recur.filter(r=>!r.paused).map(r=>({name:r.name,type:r.rk==='income'?'income':'expense',category:r.category,amount:+r.amount,every:r.every,next:r.next})),
-    debts:S.debts.filter(d=>bal(d)>0).map(d=>({name:d.name,balanceLeft:r0(bal(d)),monthlyPayment:+d.min||0,interestPctPerMonth:+d.rate||0,dueDay:d.due||null})),
+    debts:S.debts.filter(d=>bal(d)>0).map(d=>({name:d.name,balanceLeft:r0(bal(d)),monthlyPayment:+d.min||0,interestPctPerMonth:+d.rate||0,dueDay:d.due||null,leftOutOfTotals:!!d.out,leftOutOfPlan:!inPlan(d)})),
     goals:S.goals.map(g=>({name:g.name,target:+g.target,saved:r0(goalSaved(g)),by:g.date||null})),
     budgetsPerMonth:budgets(),
     thisMonth:{month,income:r0(s.inc),spent:r0(s.exp),saved:r0(s.sav),debtPaid:r0(s.pay),left:r0(s.left),spendingByCategory:s.cat},
@@ -969,14 +983,15 @@ document.addEventListener('change',e=>{const f=e.target.closest('.pi [data-f="ki
 document.addEventListener('change',e=>{const f=e.target.closest('.pi [data-f="rk"]');if(!f)return;const el=f.closest('.pi');const i=+el.dataset.m;readItems(i);const it=chat[i].items[+el.dataset.i];
   if(it.rk==='income'&&!INC.includes(it.category))it.category='Salary';if(it.rk!=='income'&&!CATS.some(c=>c[0]===it.category))it.category='Subscriptions';renderChat()});
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-tab],[data-theme-set],[data-duepaid],[data-duedel],[data-go],[data-act],[data-kind],[data-tx],[data-pay],[data-editdebt],[data-editrec],[data-pauserec],[data-chip],[data-psave],[data-pskip],[data-editacc],[data-quickacc],[data-adjacc],[data-shortpay],[data-editgoal],[data-savegoal],[data-quick],[data-jump],[data-pickcat]');if(!b)return;
+  const b=e.target.closest('[data-tab],[data-theme-set],[data-duepaid],[data-duedel],[data-go],[data-act],[data-kind],[data-tx],[data-pay],[data-editdebt],[data-debtout],[data-editrec],[data-pauserec],[data-chip],[data-psave],[data-pskip],[data-editacc],[data-quickacc],[data-adjacc],[data-shortpay],[data-editgoal],[data-savegoal],[data-quick],[data-jump],[data-pickcat]');if(!b)return;
   if(b.dataset.tab){const [g,n]=b.dataset.tab.split(':');tabs[g]=n;return applyTabs()}
   if(b.dataset.themeSet)return setSettings({theme:b.dataset.themeSet});
   if(b.dataset.go)return go(b.dataset.go);
   if(b.dataset.kind){akind=b.dataset.kind;$('#a-acc').value=akind==='transfer'?($('#a-acc').value||defAcc()):$('#a-acc').value;return fillAddSelects()}
   if(b.dataset.tx)return editEntry(b.dataset.tx);
   if(b.dataset.pay){resetAdd();akind='pay';fillAddSelects();$('#a-debt').value=b.dataset.pay;const d=S.debts.find(x=>x.id===b.dataset.pay);if(d){const cy=debtCycle(d);const v=cy&&cy.due>0?cy.left:+d.min?Math.min(+d.min,bal(d)):0;if(v>0)$('#a-amt').value=Math.round(v*100)/100}return go('add')}
-  if(b.dataset.editdebt){const d=S.debts.find(x=>x.id===b.dataset.editdebt);if(!d)return;editDebt=d;$('#d-name').value=d.name;$('#d-amt').value=d.amount;$('#d-min').value=d.min||'';$('#d-rate').value=d.rate||'';$('#d-due').value=d.due||'';$('#dftitle').textContent='Edit debt';$('#d-cancel').hidden=false;$('#d-del').hidden=false;reveal('#dform');return}
+  if(b.dataset.debtout){const d=S.debts.find(x=>x.id===b.dataset.debtout);if(!d)return;d.out=!d.out;if(!d.out)d.outPay=false;else outOpen=false;persist();render();return toast(d.out?`${d.name} is left out of totals. Its monthly payment still shows in Coming up and Plan.`:`${d.name} is counted in totals again.`)}
+  if(b.dataset.editdebt){const d=S.debts.find(x=>x.id===b.dataset.editdebt);if(!d)return;editDebt=d;$('#d-name').value=d.name;$('#d-amt').value=d.amount;$('#d-min').value=d.min||'';$('#d-rate').value=d.rate||'';$('#d-due').value=d.due||'';$('#d-out').checked=!!d.out;$('#d-outpay').checked=!!d.outPay;$('#d-outpayw').hidden=!d.out;$('#dftitle').textContent='Edit debt';$('#d-cancel').hidden=false;$('#d-del').hidden=false;reveal('#dform');return}
   if(b.dataset.editrec){const r=S.recur.find(x=>x.id===b.dataset.editrec);if(!r)return;editRec=r;$('#r-name').value=r.name;$('#r-amt').value=r.amount;$('#r-every').value=r.every;$('#r-kind').value=r.rk;fillRecCat();$('#r-cat').value=r.category;$('#r-next').value=r.next;fillRecAcc(r.account);$('#rftitle').textContent='Edit '+r.name;$('#r-cancel').hidden=false;$('#r-del').hidden=false;reveal('#rform');return}
   if(b.dataset.pauserec){const r=S.recur.find(x=>x.id===b.dataset.pauserec);if(!r)return;r.paused=!r.paused;if(!r.paused){const t=today();while(r.next<t)r.next=addEvery(r.next,r.every,r.day)}persist();render();return toast(r.paused?r.name+' paused. It won\'t log until you resume it.':r.name+' resumed.')}
   if(b.dataset.quickacc){const na={id:uid(),name:b.dataset.quickacc,start:0};S.accounts.push(na);if(S.accounts.length===1)S.settings.defAcc=na.id;persist();if(view==='home'){adjOpen=na.id;render();const f=document.querySelector(`[data-adjform="${na.id}"] input`);if(f)f.focus();return}render();return toast(b.dataset.quickacc+' added. Tap Edit to put in how much is in it now.')}

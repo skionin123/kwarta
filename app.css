@@ -285,3 +285,15 @@ button.qa{padding:0 12px 0 6px}button.qa .i3{margin-right:2px}
 #a-catl>span{margin-bottom:4px}
 @media(max-width:360px){.chips3 b{font-size:13px}.tile{font-size:15px}}
 #gear{background:none;box-shadow:none;padding:0;min-width:44px}
+/* utang left out of totals */
+.sh .sortw select.mini{max-width:170px}
+.chk.sub{margin:-2px 0 8px 30px;font-size:14px;color:var(--mut)}
+.debt .meta.outtag{display:flex;align-items:center;gap:6px}
+.debt.isout{border-style:dashed}
+details.outsec{margin:16px 0 8px;border:1px dashed var(--line);border-radius:20px;padding:4px 12px 8px}
+details.outsec>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 4px;font-weight:650;font-size:15px}
+details.outsec>summary::-webkit-details-marker{display:none}
+details.outsec>summary .num{color:var(--mut);font-size:14px}
+details.outsec>summary::after{content:"▾";color:var(--mut);margin-left:4px}
+details.outsec[open]>summary::after{content:"▴"}
+details.outsec>.note{margin:0 4px 10px}
