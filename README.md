@@ -47,3 +47,7 @@ If you've saved an OpenAI key in Settings → AI key, the + Add chat can use it 
 - With an OpenAI key, questions in the chat ("pila akong gasto?", "pwede ko mopalit ani?") are answered by the AI from your own numbers, in the language you wrote in.
 - With a key, Plan → Kada sweldo is split by the AI. Edit any amount, tap Refresh for a new split, or Use basic plan to go back to the fixed rules. Without a key, or if OpenAI fails, the app uses its own rules and answers.
 - Home → Money you have now shows the total in all wallets. Tap Update beside a wallet to type what's really in it. The difference is saved as a "Balance fix" in Records, which doesn't count as income or spending. With no wallets yet, Home shows + Cash, + GCash, + Maya and + Bank buttons.
+- Plan → Money now vs what's coming: money in each wallet, bills, utang and one-time dues before the next sweldo, and your daily spending pace. It shows Extra or Short. With a key, Ask AI about this gives advice.
+- When money is short, Plan shows what to pay now: daily needs first, then the utang payment (part is fine), then a small ipon, then subscriptions. Change any amount, or Make AI plan with a key. Tapping Paid on an utang saves the payment in Records and moves the unpaid rest to the next sweldo.
+- Utang shows each debt's current due (paid so far and still to pay, including any unpaid part from last month) and its payment history.
+- Records → Where it went shows a month-end estimate at your pace, and By wallet shows spending per wallet.

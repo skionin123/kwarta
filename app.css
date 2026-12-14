@@ -155,3 +155,4 @@ input.mini{width:64px}
 .split input.amt{width:96px;text-align:right}
 .split td{vertical-align:middle}
 .note .over,span.over{color:var(--red,#d33)}
+details.hist{margin-top:8px}details.hist summary{font-size:13px;color:var(--mut);cursor:pointer}details.hist .li{padding:6px 0}

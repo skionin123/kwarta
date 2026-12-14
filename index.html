@@ -52,7 +52,9 @@
   <div class="mrow"><button class="ghost sm" data-act="prev" aria-label="Previous month">‹</button><h2 id="mname"></h2><button class="ghost sm" data-act="next" aria-label="Next month">›</button></div>
   <div class="card pad"><div class="lbl">Left for the month</div><div id="rleft" class="mid">₱0</div><div class="kpis" id="rkpis"></div></div>
   <div class="sh"><h3>Where it went</h3></div>
-  <div class="card pad"><p class="note" id="mom"></p><div id="catbars"></div></div>
+  <div class="card pad"><p class="note" id="mom"></p><div id="proj"></div><div id="catbars"></div></div>
+  <div class="sh"><h3>By wallet</h3></div>
+  <div class="card pad" id="walbars"></div>
   <div class="sh"><h3>Plan vs actual</h3></div>
   <div class="card pad" id="planbars"></div>
   <div class="sh"><h3>Entries</h3></div>
@@ -120,6 +122,8 @@
 </section>
 
 <section id="v-plan" class="view" hidden>
+  <div class="sh"><h3>Money now vs what's coming</h3></div>
+  <div class="card pad" id="cash"></div>
   <div class="sh"><h3>Income</h3></div>
   <div class="card">
     <label class="frow"><span>Monthly income<small>Auto uses your repeating sweldo</small></span><input id="p-inc" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Auto"></label>
