@@ -10,7 +10,7 @@ const ym=s=>String(s||'').slice(0,7);
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const CATS=P.CATS, INC=P.INC;
 const catType=c=>(CATS.find(x=>x[0]===c)||[0,'want'])[1];
-const KIND={expense:'Expense',income:'Income',save:'Savings',pay:'Debt payment',newdebt:'New debt',recur:'Repeating',transfer:'Transfer'};
+const KIND={expense:'Expense',income:'Income',save:'Savings',pay:'Debt payment',newdebt:'New debt',recur:'Repeating',transfer:'Transfer',adjust:'Balance fix'};
 const EVERY={semi:'Twice a month',days15:'Every 15 days',month:'Every month',week:'Every week',year:'Every year'};
 const PERMO={semi:2,days15:365/15/12,month:1,week:52/12,year:1/12};
 const MONTHS=['January','February','March','April','May','June','July','August','September','October','November','December'];
@@ -60,7 +60,7 @@ const nice=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).t
 
 /* ---------- wallets, goals, budgets ---------- */
 const accName=id=>S.accounts.find(a=>a.id===id)?.name||'';
-function accBal(a){let b=+a.start||0;for(const t of S.tx){const v=+t.amount||0;if(t.account===a.id){if(t.kind==='income')b+=v;else b-=v}if(t.kind==='transfer'&&t.to===a.id)b+=v}return b}
+function accBal(a){let b=+a.start||0;for(const t of S.tx){const v=+t.amount||0;if(t.account===a.id){if(t.kind==='income'||t.kind==='adjust')b+=v;else b-=v}if(t.kind==='transfer'&&t.to===a.id)b+=v}return b}
 const defAcc=()=>S.accounts.some(a=>a.id===S.settings.defAcc)?S.settings.defAcc:(S.accounts[0]?.id||'');
 function accFromText(t){const low=String(t||'').toLowerCase();let best=null;for(const a of S.accounts){const n=a.name.toLowerCase().trim();if(n&&low.includes(n)&&(!best||n.length>best.name.length))best=a}return best?.id||''}
 const goalSaved=g=>S.tx.filter(t=>t.kind==='save'&&t.goalId===g.id).reduce((a,t)=>a+(+t.amount||0),0);
@@ -196,12 +196,17 @@ function bar(label,val,max,cls,mark){
   return `<div class="bar"><span>${esc(label)}</span><div class="trk"><i class="${cls||''}" style="width:${w.toFixed(1)}%"></i>${m!=null?`<em style="left:${m.toFixed(1)}%"></em>`:''}</div><span class="num">${peso(val)}</span></div>`;
 }
 function txRow(t,full){
-  const cls={income:'in',expense:'out',pay:'pay',save:'sav',transfer:''},sg={income:'+',expense:'-',pay:'-',save:'-',transfer:''};
+  const cls={income:'in',expense:'out',pay:'pay',save:'sav',transfer:'',adjust:''},sg={income:'+',expense:'-',pay:'-',save:'-',transfer:'',adjust:+t.amount<0?'-':'+'};
   const dn=t.kind==='pay'?(S.debts.find(d=>d.id===t.debtId)?.name||'Debt'):'';
-  const cat=t.kind==='expense'||t.kind==='income'?t.category:t.kind==='save'&&t.goalId?'Ipon: '+(S.goals.find(g=>g.id===t.goalId)?.name||''):KIND[t.kind];
+  const cat=t.kind==='adjust'?'Not counted as income or spending':t.kind==='expense'||t.kind==='income'?t.category:t.kind==='save'&&t.goalId?'Ipon: '+(S.goals.find(g=>g.id===t.goalId)?.name||''):KIND[t.kind];
   const acc=t.kind==='transfer'?`${accName(t.account)} → ${accName(t.to)}`:accName(t.account);
-  return `<tr class="row" data-tx="${esc(t.id)}" tabindex="0"><td>${esc(full?t.date:nice(t.date))}</td><td>${esc(t.note||dn||KIND[t.kind])}${t.recurId?' <span class="tag">repeats</span>':''}<div class="note">${esc(cat)}${acc?' · '+esc(acc):''}</div></td><td class="num ${cls[t.kind]}">${sg[t.kind]}${peso(t.amount)}</td></tr>`}
+  return `<tr class="row"${t.kind==='adjust'?'':` data-tx="${esc(t.id)}" tabindex="0"`}><td>${esc(full?t.date:nice(t.date))}</td><td>${esc(t.note||dn||KIND[t.kind])}${t.recurId?' <span class="tag">repeats</span>':''}<div class="note">${esc(cat)}${acc?' · '+esc(acc):''}</div></td><td class="num ${cls[t.kind]}">${sg[t.kind]}${peso(Math.abs(+t.amount||0))}</td></tr>`}
 function kpiHTML(s){return [['Income',s.inc],['Spent',s.exp],['Saved',s.sav],['Debt paid',s.pay]].map(k=>`<div><b>${peso(k[1])}</b><span>${k[0]}</span></div>`).join('')}
+let adjOpen=null;
+function setBalance(id,typed){const a=S.accounts.find(x=>x.id===id);if(!a)return;const diff=Math.round((typed-accBal(a))*100)/100;
+  const fresh=!S.tx.some(t=>t.account===id||t.to===id);
+  if(diff&&fresh)a.start=typed;else if(diff)put('tx',{id:uid(),kind:'adjust',amount:diff,date:today(),note:'',account:id,ts:new Date().toISOString()});
+  adjOpen=null;persist();render();toast(diff?`${a.name} is now ${peso(typed)}.${fresh?'':' Saved as a balance fix, not income or spending.'}`:`${a.name} is already ${peso(typed)}.`)}
 function renderHome(){
   const CM=ym(today()),[y,mo]=CM.split('-').map(Number);const s=sums(CM);
   $('#vtitle-home').textContent=S.settings.name?'Hi, '+S.settings.name:'Kwarta';if(view==='home')$('#vtitle').textContent=$('#vtitle-home').textContent;
@@ -210,7 +215,9 @@ function renderHome(){
   const bs=budgetStatus(CM);const bw=$('#budwarn');bw.hidden=!(bs.over.length||bs.near.length);
   if(!bw.hidden)bw.textContent=[...bs.over.map(([c,v,l])=>`${c} is ${peso(v-l)} over its ${peso(l)} budget.`),...bs.near.map(([c,v,l])=>`${c} has ${peso(l-v)} left of its ${peso(l)} budget.`)].join(' ');
   $('#hwtotal').textContent=peso(S.accounts.reduce((t,a)=>t+accBal(a),0));
-  $('#hwallets').innerHTML=S.accounts.length?S.accounts.map(a=>`<div class="li"><span>${esc(a.name)}</span><span class="num">${peso(accBal(a))}</span></div>`).join(''):`<div class="li"><span class="note">No wallets yet. Add Cash or GCash in Settings → Wallets.</span></div>`;
+  if(!$('#hwallets').contains(document.activeElement))$('#hwallets').innerHTML=S.accounts.length?S.accounts.map(a=>a.id===adjOpen?`<form class="li adjf" data-adjform="${esc(a.id)}"><span>${esc(a.name)}</span><span class="rt"><input class="mini amt" type="number" inputmode="decimal" step="0.01" value="${Math.round(accBal(a)*100)/100}" aria-label="Money in ${esc(a.name)} now"><button class="sm" type="submit">Save</button><button class="ghost sm" type="button" data-act="adj-cancel">✕</button></span></form>`
+    :`<div class="li"><span>${esc(a.name)}</span><span class="rt"><span class="num">${peso(accBal(a))}</span><button class="ghost sm" data-adjacc="${esc(a.id)}">Update</button></span></div>`).join('')+`<div class="li"><span class="note">Tap Update to put in what's really in it now.</span></div>`
+    :`<div class="li"><span class="note">How much money do you have now? Add where you keep it:</span></div><div class="li btns">${['Cash','GCash','Maya','Bank'].map(n=>`<button class="ghost sm" data-quickacc="${n}">+ ${n}</button>`).join('')}</div>`;
   fillSoonSel();const up=dueList(soonDays(),true);const shown=up.slice(0,8);
   $('#soon').innerHTML=up.length?shown.map(r=>dueRow(r,1)).join('')+(up.length>shown.length?`<div class="li"><button class="link" data-go="upcoming">${up.length-shown.length} more</button></div>`:''):`<div class="li"><span class="note">Nothing due in this range. Tap See all to add a one-time due, or add your sweldo and subscriptions in Settings → Repeating.</span></div>`;
   const L=[...S.tx].sort((a,b)=>(b.date+(b.ts||'')).localeCompare(a.date+(a.ts||''))).slice(0,5);
@@ -379,12 +386,13 @@ $('#rform').addEventListener('submit',e=>{e.preventDefault();
 
 /* ---------- wallet & goal forms ---------- */
 function resetAcc(){editAcc=null;$('#w-name').value='';$('#w-start').value='';$('#w-def').checked=!S.accounts.length;$('#wftitle').textContent='Add a wallet';{const d=$('#wform').closest('details');if(d)d.open=false};$('#w-cancel').hidden=true;$('#w-del').hidden=true;$('#w-del').textContent='Delete'}
+document.addEventListener('submit',e=>{const f=e.target.closest&&e.target.closest('[data-adjform]');if(!f)return;e.preventDefault();const v=f.querySelector('input').value;if(v===''||isNaN(+v))return toast('Put the amount in it now.');const id=f.dataset.adjform;if(document.activeElement)document.activeElement.blur();setBalance(id,+v)});
 $('#wform').addEventListener('submit',e=>{e.preventDefault();
   const name=$('#w-name').value.trim().slice(0,40);if(!name)return toast('Give the wallet a name.');
   const x={id:editAcc?.id||uid(),name,start:+$('#w-start').value||0};
-  if(editAcc){/* keep balance as typed: adjust start so the balance shown equals what was entered */const cur=accBal({...editAcc});const typed=$('#w-start').value===''?cur:+$('#w-start').value;x.start=(+editAcc.start||0)+(typed-cur)}
+  let typedBal=null;if(editAcc){x.start=+editAcc.start||0;const cur=accBal(editAcc);const typed=$('#w-start').value===''?cur:+$('#w-start').value;if(Math.abs(typed-cur)>=.005)typedBal=typed}
   const i=S.accounts.findIndex(y=>y.id===x.id);if(i>=0)S.accounts[i]=x;else S.accounts.push(x);
-  if($('#w-def').checked)S.settings.defAcc=x.id;persist();render();toast(editAcc?'Wallet updated':'Wallet added');resetAcc();
+  if($('#w-def').checked)S.settings.defAcc=x.id;persist();if(typedBal!=null){setBalance(x.id,typedBal)}else{render();toast(editAcc?'Wallet updated':'Wallet added')}resetAcc();
 });
 function resetGoal(){editGoal=null;$('#g-name').value='';$('#g-target').value='';$('#g-date').value='';$('#gftitle').textContent='Add a goal';{const d=$('#gform').closest('details');if(d)d.open=false};$('#g-cancel').hidden=true;$('#g-del').hidden=true;$('#g-del').textContent='Delete'}
 $('#gform').addEventListener('submit',e=>{e.preventDefault();
@@ -799,7 +807,7 @@ document.addEventListener('change',e=>{const f=e.target.closest('.pi [data-f="ki
 document.addEventListener('change',e=>{const f=e.target.closest('.pi [data-f="rk"]');if(!f)return;const el=f.closest('.pi');const i=+el.dataset.m;readItems(i);const it=chat[i].items[+el.dataset.i];
   if(it.rk==='income'&&!INC.includes(it.category))it.category='Salary';if(it.rk!=='income'&&!CATS.some(c=>c[0]===it.category))it.category='Subscriptions';renderChat()});
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-duepaid],[data-duedel],[data-go],[data-act],[data-kind],[data-tx],[data-pay],[data-editdebt],[data-editrec],[data-pauserec],[data-chip],[data-psave],[data-pskip],[data-editacc],[data-quickacc],[data-editgoal],[data-savegoal]');if(!b)return;
+  const b=e.target.closest('[data-duepaid],[data-duedel],[data-go],[data-act],[data-kind],[data-tx],[data-pay],[data-editdebt],[data-editrec],[data-pauserec],[data-chip],[data-psave],[data-pskip],[data-editacc],[data-quickacc],[data-adjacc],[data-editgoal],[data-savegoal]');if(!b)return;
   if(b.dataset.go)return go(b.dataset.go);
   if(b.dataset.kind){akind=b.dataset.kind;$('#a-acc').value=akind==='transfer'?($('#a-acc').value||defAcc()):$('#a-acc').value;return fillAddSelects()}
   if(b.dataset.tx)return editEntry(b.dataset.tx);
@@ -807,7 +815,8 @@ document.addEventListener('click',e=>{
   if(b.dataset.editdebt){const d=S.debts.find(x=>x.id===b.dataset.editdebt);if(!d)return;editDebt=d;$('#d-name').value=d.name;$('#d-amt').value=d.amount;$('#d-min').value=d.min||'';$('#d-rate').value=d.rate||'';$('#d-due').value=d.due||'';$('#dftitle').textContent='Edit debt';$('#d-cancel').hidden=false;$('#d-del').hidden=false;reveal('#dform');return}
   if(b.dataset.editrec){const r=S.recur.find(x=>x.id===b.dataset.editrec);if(!r)return;editRec=r;$('#r-name').value=r.name;$('#r-amt').value=r.amount;$('#r-every').value=r.every;$('#r-kind').value=r.rk;fillRecCat();$('#r-cat').value=r.category;$('#r-next').value=r.next;fillRecAcc(r.account);$('#rftitle').textContent='Edit '+r.name;$('#r-cancel').hidden=false;$('#r-del').hidden=false;reveal('#rform');return}
   if(b.dataset.pauserec){const r=S.recur.find(x=>x.id===b.dataset.pauserec);if(!r)return;r.paused=!r.paused;if(!r.paused){const t=today();while(r.next<t)r.next=addEvery(r.next,r.every,r.day)}persist();render();return toast(r.paused?r.name+' paused. It won\'t log until you resume it.':r.name+' resumed.')}
-  if(b.dataset.quickacc){S.accounts.push({id:uid(),name:b.dataset.quickacc,start:0});if(S.accounts.length===1)S.settings.defAcc=S.accounts[0].id;persist();render();return toast(b.dataset.quickacc+' added. Tap Edit to put in how much is in it now.')}
+  if(b.dataset.quickacc){const na={id:uid(),name:b.dataset.quickacc,start:0};S.accounts.push(na);if(S.accounts.length===1)S.settings.defAcc=na.id;persist();if(view==='home'){adjOpen=na.id;render();const f=document.querySelector(`[data-adjform="${na.id}"] input`);if(f)f.focus();return}render();return toast(b.dataset.quickacc+' added. Tap Edit to put in how much is in it now.')}
+  if(b.dataset.adjacc){adjOpen=b.dataset.adjacc;render();const f=document.querySelector(`[data-adjform="${adjOpen}"] input`);if(f){f.focus();f.select&&f.select()}return}
   if(b.dataset.editacc){const x=S.accounts.find(y=>y.id===b.dataset.editacc);if(!x)return;editAcc=x;$('#w-name').value=x.name;$('#w-start').value=Math.round(accBal(x)*100)/100;$('#w-def').checked=x.id===defAcc();$('#wftitle').textContent='Edit '+x.name;$('#w-cancel').hidden=false;$('#w-del').hidden=false;reveal('#wform');return}
   if(b.dataset.editgoal){const g=S.goals.find(y=>y.id===b.dataset.editgoal);if(!g)return;editGoal=g;$('#g-name').value=g.name;$('#g-target').value=g.target;$('#g-date').value=g.date||'';$('#gftitle').textContent='Edit '+g.name;$('#g-cancel').hidden=false;$('#g-del').hidden=false;reveal('#gform');return}
   if(b.dataset.savegoal){resetAdd();akind='save';fillAddSelects();$('#a-goal').value=b.dataset.savegoal;fillAddSelects();return go('add')}
@@ -844,6 +853,7 @@ document.addEventListener('click',e=>{
   if(a==='snooze-bk')return setSettings({snoozeBk:Date.now()+3*864e5});
   if(a==='backup')return backup();
   if(a==='csv')return csv();
+  if(a==='adj-cancel'){adjOpen=null;if(document.activeElement)document.activeElement.blur();return render()}
   if(a==='hide-install')return setSettings({hideInstall:true});
 });
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset&&e.target.dataset.tx)editEntry(e.target.dataset.tx)});

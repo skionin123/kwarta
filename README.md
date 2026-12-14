@@ -46,3 +46,4 @@ If you've saved an OpenAI key in Settings → AI key, the + Add chat can use it 
 - Add one-time dues (tuition, a fee, a padala) on a set date in Coming up. "Paid" or "Got it" records it and removes it.
 - With an OpenAI key, questions in the chat ("pila akong gasto?", "pwede ko mopalit ani?") are answered by the AI from your own numbers, in the language you wrote in.
 - With a key, Plan → Kada sweldo is split by the AI. Edit any amount, tap Refresh for a new split, or Use basic plan to go back to the fixed rules. Without a key, or if OpenAI fails, the app uses its own rules and answers.
+- Home → Money you have now shows the total in all wallets. Tap Update beside a wallet to type what's really in it. The difference is saved as a "Balance fix" in Records, which doesn't count as income or spending. With no wallets yet, Home shows + Cash, + GCash, + Maya and + Bank buttons.
