@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="app.css">
 <script>try{var k=JSON.parse(localStorage.getItem("kwarta-v2")||"{}");document.documentElement.dataset.theme=(k.settings&&k.settings.theme)||"dark"}catch(e){document.documentElement.dataset.theme="dark"}</script>
 </head><body>
+<div id="sbar" aria-hidden="true"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="kg" gradientUnits="userSpaceOnUse" x1="0" y1="2" x2="0" y2="22"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e2ebf6"/></linearGradient></defs></svg>
 <main>
 <header class="top"><button class="icon" id="back" data-go="home" aria-label="Back to Home" hidden>‹ Home</button><h1 id="vtitle">Kwarta</h1><span id="vtitle-home" hidden>Kwarta</span><button class="icon" id="gear" data-go="settings" aria-label="Settings"><i data-i="gear" class="sm"></i></button></header>
@@ -112,7 +113,7 @@
     <label class="f" id="a-accl"><span id="a-accn">Wallet</span><select id="a-acc"></select></label>
     <label class="f" id="a-tol" hidden>To wallet<select id="a-to"></select></label>
     <label class="f">Note<input id="a-note" placeholder="e.g. Grab"></label>
-    <label class="f">Date<input id="a-date" type="date" required></label>
+    <label class="f">Date<input id="a-date" type="date" required><span id="a-plannote" class="note plannote" hidden></span></label>
     <div class="btns"><button type="submit">Save</button><button type="button" class="ghost" data-act="a-cancel" id="a-cancel" hidden>Cancel</button><button type="button" class="ghost" data-act="a-del" id="a-del" hidden>Delete</button></div>
   </form>
 </section>
@@ -143,19 +144,20 @@
 </section>
 
 <section id="v-plan" class="view" hidden>
-  <div class="sh"><h3><i data-i="wallet" class="xs"></i>Money now vs what's coming</h3></div>
-  <div class="card pad" id="cash"></div>
-  <div class="sh"><h3><i data-i="pie" class="xs"></i>Every payday · Kada sweldo</h3></div>
-  <div class="card pad" id="plan"></div>
-  <div class="sh"><h3><i data-i="note" class="xs"></i>Income and spending money</h3></div>
-  <div class="card">
+  <div class="igrid pjump" role="group" aria-label="Plan menu"><button type="button" data-jump="p-now"><i data-i="wallet" class="md"></i><span>Money now</span></button><button type="button" data-jump="p-pay"><i data-i="pie" class="md"></i><span>Kada sweldo</span></button><button type="button" data-jump="p-bud"><i data-i="gauge" class="md"></i><span>Budgets</span></button><button type="button" data-jump="p-ipon"><i data-i="piggy" class="md"></i><span>Ipon</span></button></div>
+  <div class="sh" id="p-now"><h3><i data-i="wallet" class="xs"></i>Money now vs what's coming</h3></div>
+  <div class="card" id="cash"></div>
+  <div class="sh" id="p-pay"><h3><i data-i="pie" class="xs"></i>Every payday · Kada sweldo</h3></div>
+  <div class="card pshort" id="short" hidden></div>
+  <div class="card" id="plan"></div>
+  <details class="card pset"><summary><span class="lt"><i data-i="gear" class="sm"></i><span>Income and spending money<small>Auto uses your sweldo and what you usually spend</small></span></span></summary>
     <label class="frow"><span>Monthly income<small>Auto uses your repeating sweldo</small></span><input id="p-inc" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Auto"></label>
     <label class="frow"><span>Spending money per payday<small>Auto uses what you usually spend</small></span><input id="p-living" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Auto"></label>
-  </div>
-  <div class="sh"><h3><i data-i="gauge" class="xs"></i>Category budgets</h3></div>
+  </details>
+  <div class="sh" id="p-bud"><h3><i data-i="gauge" class="xs"></i>Category budgets</h3></div>
   <p class="note sh-note">Monthly limit per category. Home warns you when you go over.</p>
   <div class="card" id="budgets"></div>
-  <div class="sh"><h3><i data-i="piggy" class="xs"></i>Ipon goals</h3></div>
+  <div class="sh" id="p-ipon"><h3><i data-i="piggy" class="xs"></i>Ipon goals</h3></div>
   <div id="glist"></div>
   <details class="add"><summary id="gftitle">Add a goal</summary>
   <form id="gform" class="stackf">

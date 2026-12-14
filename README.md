@@ -73,3 +73,9 @@ If you've saved an OpenAI key in Settings → AI key, the + Add chat can use it 
 - When it's on, its balance isn't counted in Utang left (Home and the Utang tab) or the paid bar. Its monthly payment still shows in Coming up and Plan, unless you also tick "Also leave its monthly payment out of Coming up and Plan".
 - Left-out utang sit in a folded "Left out of totals" section at the bottom of the Utang tab.
 - Debts can be sorted: smallest left first (default), biggest first, next due date, or name.
+
+## Plan layout, planned entries, status bar (Dec 14 2026)
+- Plan: icon menu on top, then Money now vs what's coming (Extra/Short on top, wallet chips, tap to see each bill), Kada sweldo (short-money advice first when short), a folded Income and spending money, Budgets, Ipon goals, Tips and AI. All rows share one layout with an icon. Fixed budget rows where the icon sat above the name.
+- Entries dated after today are planned: not taken from wallets or counted as spent until that day, shown in Coming up with a "planned" tag and a Paid button that records it as of today. Planned utang payments cover that month's due so it isn't listed twice.
+- Money going out shows with a minus sign in Coming up.
+- A solid bar now covers the iPhone status bar so content doesn't scroll under the clock.
