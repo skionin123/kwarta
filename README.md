@@ -28,14 +28,16 @@ A private money tracker that runs fully on your phone: expenses, income, savings
 - **Coming up:** bills, subscriptions and utang due dates.
 - **PIN lock:** optional, in Plan → Settings. It locks the screen; it is not encryption. If you forget the PIN, the only way back in is to erase everything, so keep a backup.
 
-## Layout (Dec 2026)
+## Layout (new look, Dec 14 2026)
 
-- **Home:** what's left this month, wallets, what's coming up in the next 2 weeks, and your 5 latest entries.
-- **Records:** any month's report (summary, where it went, plan vs actual) and every entry, with search and filter.
+Dark green is the default theme, with a lime accent. Settings → Look switches to Light or Match phone. Spacing follows an 8px grid, and inputs stay at 16px so iPhone doesn't zoom.
+
+- **Home:** a dark green card on top with all the money you have now, a 30-day trend line, and how much extra or short you are until the next sweldo (tap it to open Plan). Under it, pill tabs switch between Wallets (with Update per wallet) and This month (left, income, spent, saved, debt paid). Then Coming up and Recent.
+- **Records:** month picker and the month summary on top, then pill tabs: Entries (search, filter, tap to edit) and Analytics (where it went, by wallet, plan vs actual).
 - **+ (Add):** chat or photo, or a form. Expense, income, savings, debt payment or transfer.
-- **Utang:** your debts and the payoff plan.
-- **Plan:** income, the per-payday plan, category budgets, Ipon goals, tips and Ask AI.
-- **Settings (gear icon):** your name and PIN, wallets, repeating items (sweldo, subscriptions, bills), backup and CSV, and the AI key.
+- **Utang:** total left on top, with a paid vs left bar and what's still due this month. Then each debt, the add form and the payoff plan.
+- **Plan:** money now vs what's coming first, then the per-payday split, then income settings, category budgets, Ipon goals, tips and Ask AI.
+- **Settings (gear icon):** Look, your name and PIN, wallets, repeating items (sweldo, subscriptions, bills), backup and CSV, and the AI key.
 
 ## AI reader (optional)
 
