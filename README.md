@@ -53,3 +53,11 @@ If you've saved an OpenAI key in Settings → AI key, the + Add chat can use it 
 - When money is short, Plan shows what to pay now: daily needs first, then the utang payment (part is fine), then a small ipon, then subscriptions. Change any amount, or Make AI plan with a key. Tapping Paid on an utang saves the payment in Records and moves the unpaid rest to the next sweldo.
 - Utang shows each debt's current due (paid so far and still to pay, including any unpaid part from last month) and its payment history.
 - Records → Where it went shows a month-end estimate at your pace, and By wallet shows spending per wallet.
+
+## Bug check (Dec 14 2026)
+- Twice-a-month items now keep their own days (10 and 25, 5 and 20, 15 and 30, 15 and month end), including February.
+- Bills and subscriptions with no wallet set now come out of your default wallet, so Money you have now goes down.
+- Coming up never lists more utang than is still left to pay.
+- Utang "Paid" counts what you really paid, and paying more than is left shows a warning.
+- Moving a 31st bill's date to the 30th keeps it on month end.
+- Backup restore works on phones without Blob.text; old saved data loads with nothing lost.

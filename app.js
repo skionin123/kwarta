@@ -18,7 +18,7 @@ const MONTHS=['January','February','March','April','May','June','July','August',
 /* ---------- storage ---------- */
 const LK='kwarta-v2';
 let S={v:2,tx:[],debts:[],recur:[],accounts:[],goals:[],dues:[],settings:{}};
-try{const j=JSON.parse(localStorage.getItem(LK)||'null');if(j)S={v:2,tx:j.tx||[],debts:j.debts||[],recur:j.recur||[],accounts:j.accounts||[],goals:j.goals||[],dues:j.dues||[],settings:j.settings||{}}}catch(e){}
+try{const j=JSON.parse(localStorage.getItem(LK)||'null');if(j)S={v:2,tx:j.tx||[],debts:j.debts||[],recur:j.recur||[],accounts:j.accounts||[],goals:j.goals||[],dues:j.dues||[],settings:j.settings||{}};for(const r of S.recur)if(!r.day&&/^\d{4}-\d{2}-\d{2}$/.test(r.next||''))r.day=+r.next.slice(8,10)}catch(e){}
 function persist(){try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){toast('Could not save. Phone storage may be full.')}}
 let protectedStore=null;
 async function askPersist(){try{if(!navigator.storage||!navigator.storage.persisted)return;protectedStore=await navigator.storage.persisted();if(!protectedStore&&navigator.storage.persist)protectedStore=await navigator.storage.persist();renderPlan()}catch(e){}}
@@ -35,7 +35,10 @@ function addEvery(s,every,day){
   const [y,m,d]=s.split('-').map(Number);
   if(every==='week')return dstr(new Date(y,m-1,d+7));
   if(every==='days15')return dstr(new Date(y,m-1,d+15));
-  if(every==='semi'){const last=new Date(y,m,0).getDate();if(d<15)return dstr(new Date(y,m-1,15));if(d<last)return dstr(new Date(y,m-1,last));return dstr(new Date(y,m,15))}
+  if(every==='semi'){ // two paydays a month, from the saved day: 15 and month end, or e.g. 10 and 25, 5 and 20, 15 and 30
+    const k=+day||d;const A=k>=28||k===15?15:(k<15?k:k-15);const B=k>=28?(k===30?30:31):k===15?31:A+15;
+    const on=(yy,mm,dd)=>Math.min(dd,new Date(yy,mm+1,0).getDate());
+    const a=on(y,m-1,A),b=on(y,m-1,B);if(d<a)return dstr(new Date(y,m-1,a));if(d<b)return dstr(new Date(y,m-1,b));return dstr(new Date(y,m,on(y,m,A)))}
   if(every==='year'){const last=new Date(y+1,m,0).getDate();return dstr(new Date(y+1,m-1,Math.min(day||d,last)))}
   const last=new Date(y,m+1,0).getDate();return dstr(new Date(y,m,Math.min(day||d,last)));
 }
@@ -46,7 +49,7 @@ function runRecurring(){
     let guard=0;
     while(r.next<=t&&guard++<120){
       const id=r.id+'@'+r.next;
-      if(!S.tx.some(x=>x.id===id)){const tx={id,ts:new Date().toISOString(),kind:r.rk==='income'?'income':'expense',amount:+r.amount||0,date:r.next,note:r.name,category:r.category||'Others',recurId:r.id,account:S.accounts.some(a=>a.id===r.account)?r.account:''};S.tx.push(tx);n++}
+      if(!S.tx.some(x=>x.id===id)){const tx={id,ts:new Date().toISOString(),kind:r.rk==='income'?'income':'expense',amount:+r.amount||0,date:r.next,note:r.name,category:r.category||'Others',recurId:r.id,account:S.accounts.some(a=>a.id===r.account)?r.account:defAcc()};S.tx.push(tx);n++}
       r.next=addEvery(r.next,r.every,r.day);
     }
   }
@@ -69,7 +72,7 @@ function budgetStatus(m){const s=sums(m),B=budgets(),over=[],near=[];for(const [
 function dueList(days,withOverdue){
   const t=today(),end=dstr(new Date(Date.now()+days*864e5)),out=[];
   for(const r of S.recur){if(r.paused)continue;let d=r.next,g=0;while(d&&d<=end&&g++<400){if(d>t)out.push({src:'recur',id:r.id,name:r.name,next:d,amount:+r.amount,rk:r.rk});d=addEvery(d,r.every,r.day)}}
-  const now=new Date();for(const x of S.debts){if(!(+x.due>0)||bal(x)<=0)continue;const cy=debtCycle(x);for(let k=0;k<=days;k++){const dt=new Date(now.getFullYear(),now.getMonth(),now.getDate()+k);const last=new Date(dt.getFullYear(),dt.getMonth()+1,0).getDate();if(dt.getDate()===Math.min(+x.due,last)){const ds2=dstr(dt);const amt=cy&&ds2===cy.next?cy.left:Math.min(+x.min||bal(x),bal(x));if(amt>0.5)out.push({src:'debt',id:x.id,name:'Utang: '+x.name+(cy&&ds2===cy.next&&cy.moved?' (rest)':''),next:cy&&ds2===cy.next&&cy.moved?cy.moved:ds2,amount:amt,rk:'expense',part:cy&&ds2===cy.next&&cy.paid>0?cy.paid:0})}}}
+  const now=new Date();for(const x of S.debts){if(!(+x.due>0)||bal(x)<=0)continue;const cy=debtCycle(x);let rem=bal(x);for(let k=0;k<=days&&rem>0.5;k++){const dt=new Date(now.getFullYear(),now.getMonth(),now.getDate()+k);const last=new Date(dt.getFullYear(),dt.getMonth()+1,0).getDate();if(dt.getDate()===Math.min(+x.due,last)){const ds2=dstr(dt);const amt=Math.min(rem,cy&&ds2===cy.next?cy.left:(+x.min||rem));rem-=amt;if(amt>0.5)out.push({src:'debt',id:x.id,name:'Utang: '+x.name+(cy&&ds2===cy.next&&cy.moved?' (rest)':''),next:cy&&ds2===cy.next&&cy.moved?cy.moved:ds2,amount:amt,rk:'expense',part:cy&&ds2===cy.next&&cy.paid>0?cy.paid:0})}}}
   for(const u of S.dues||[]){if(u.date<=end&&(withOverdue||u.date>=t))out.push({src:'due',id:u.id,name:u.name,next:u.date,amount:+u.amount,rk:u.rk||'expense',over:u.date<t})}
   return out.filter(r=>r.next<=end).sort((a,b)=>a.next.localeCompare(b.next));
 }
@@ -86,7 +89,6 @@ function renderUpcoming(){
   const uc=$('#u-cat'),inc=$('#u-kind').value==='income',cv=uc.value,list=inc?INC:CATS.map(c=>c[0]);uc.innerHTML=list.map(c=>`<option>${esc(c)}</option>`).join('');uc.value=list.includes(cv)?cv:(inc?'Salary':'Bills');if(!uc.value)uc.selectedIndex=0;
   const ua=$('#u-acc'),av=ua.value;ua.innerHTML=opt([['','No wallet'],...S.accounts.map(x=>[x.id,x.name])],av||defAcc()||'');
 }
-function dueDebts(days){const out=[];const t=new Date();for(const d of S.debts){if(!(+d.due>0)||bal(d)<=0)continue;for(let k=0;k<=days;k++){const x=new Date(t.getFullYear(),t.getMonth(),t.getDate()+k);const last=new Date(x.getFullYear(),x.getMonth()+1,0).getDate();if(x.getDate()===Math.min(+d.due,last)){out.push({name:'Utang: '+d.name,next:dstr(x),amount:Math.min(+d.min||bal(d),bal(d)),rk:'expense'});break}}}return out}
 
 /* ---------- numbers ---------- */
 const paid=d=>S.tx.filter(t=>t.kind==='pay'&&t.debtId===d.id).reduce((a,t)=>a+(+t.amount||0),0);
@@ -298,8 +300,8 @@ function renderWallet(){
 }
 function renderDebts(){
   const tot=S.debts.reduce((a,d)=>a+bal(d),0);$('#dtotal').textContent=peso(tot);
-  {const ow=S.debts.reduce((a,d)=>a+(+d.amount||0),0),pd=Math.max(0,ow-tot),pc=ow?Math.min(100,pd/ow*100):0;let due=0,dp=0;for(const d of S.debts){if(bal(d)<=0)continue;const cy=debtCycle(d);if(cy&&cy.due>0){due+=cy.due;dp+=cy.paid}}
-   $('#dsum').innerHTML=S.debts.length?`<div class="trk lg"><i class="y" style="width:${pc.toFixed(1)}%"></i></div><div class="hdelta"><span>Paid <b class="up">${peso(pd)}</b></span><span>${Math.round(pc)}% done</span><span>Left <b>${peso(tot)}</b></span></div>${due>0?`<p class="hnote">This month: paid ${peso(dp)} of ${peso(due)} due${due-dp>0.5?`, <b class="bad">${peso(due-dp)} still to pay</b>`:', all done'}.</p>`:''}`:'';}
+  {const ow=S.debts.reduce((a,d)=>a+(+d.amount||0),0),pd=S.debts.reduce((a,d)=>a+paid(d),0),pc=ow?Math.min(100,(ow-tot)/ow*100):0;let due=0,dp=0;for(const d of S.debts){if(bal(d)<=0)continue;const cy=debtCycle(d);if(cy&&cy.due>0){due+=cy.due;dp+=cy.paid}}
+   $('#dsum').innerHTML=S.debts.length?`<div class="trk lg"><i class="y" style="width:${pc.toFixed(1)}%"></i></div><div class="hdelta"><span>Paid <b class="up">${peso(pd)}</b></span><span>${Math.round(pc)}% done</span><span>Left <b>${peso(tot)}</b></span></div>${due>0?`<p class="hnote">Next due dates: paid ${peso(dp)} of ${peso(due)}${due-dp>0.5?`, <b class="bad">${peso(due-dp)} still to pay</b>`:', all done'}.</p>`:''}`:'';}
   $('#dlist').innerHTML=S.debts.length?[...S.debts].sort((a,b)=>bal(b)-bal(a)).map(d=>{
     const b=bal(d),p=+d.amount?Math.min(100,(1-b/(+d.amount))*100):0;
     const meta=[`Paid ${peso(paid(d))} of ${peso(d.amount)}`,+d.min?`${peso(d.min)} a month`:'',+d.rate?`${d.rate}% a month`:'',+d.due?`due every ${d.due}th`:''].filter(Boolean).join(' · ');
@@ -395,7 +397,8 @@ $('#aform').addEventListener('submit',e=>{e.preventDefault();
   const t={id:editTx?.id||uid(),ts:editTx?.ts||new Date().toISOString(),kind:akind,amount:Math.round(amt*100)/100,date:$('#a-date').value||today(),note:$('#a-note').value.trim().slice(0,120)};
   if(akind==='pay')t.debtId=$('#a-debt').value;else if(akind==='save'){if($('#a-goal').value)t.goalId=$('#a-goal').value}else if(akind!=='transfer')t.category=$('#a-cat').value;
   if($('#a-acc').value)t.account=$('#a-acc').value;if(akind==='transfer')t.to=$('#a-to').value;
-  put('tx',t);budgetNudge(t);toast(editTx?'Updated':'Saved: '+KIND[akind]+' '+peso(amt));month=ym(t.date);resetAdd();render();go('home');
+  const od=akind==='pay'?S.debts.find(x=>x.id===t.debtId):null,ob=od?bal(od)+(editTx&&editTx.kind==='pay'&&editTx.debtId===od.id?+editTx.amount||0:0):0;
+  put('tx',t);budgetNudge(t);toast(od&&amt>ob+0.5?`Saved. That's ${peso(amt-ob)} more than the ${peso(ob)} left on ${od.name}, so it shows as paid off.`:(editTx?'Updated':'Saved: '+KIND[akind]+' '+peso(amt)));month=ym(t.date);resetAdd();render();go('home');
 });
 
 /* ---------- debt form ---------- */
@@ -421,14 +424,14 @@ $('#uform').addEventListener('submit',e=>{e.preventDefault();const amt=+$('#u-am
   S.dues=S.dues||[];S.dues.push({id:uid(),name:name.slice(0,60),amount:Math.round(amt*100)/100,date:$('#u-date').value,rk:$('#u-kind').value,category:$('#u-cat').value,account:$('#u-acc').value});persist();
   $('#u-name').value='';$('#u-amt').value='';$('#u-date').value='';{const d=$('#uform').closest('details');if(d)d.open=false}render();toast('Added: '+name)});
 function saveRec(o){
-  const day=+String(o.next).slice(8,10);
+  let day=+String(o.next).slice(8,10);{const [y,m]=String(o.next).split('-').map(Number);if(day&&day===new Date(y,m,0).getDate()&&+o.oldDay>day)day=+o.oldDay} // a 31st bill moved to Nov 30 stays on month end
   const r={id:o.id||uid(),ts:o.ts||new Date().toISOString(),name:String(o.name||'Subscription').slice(0,60),amount:Math.round((+o.amount||0)*100)/100,rk:o.rk==='income'?'income':'expense',category:o.category||(o.rk==='income'?'Others':'Subscriptions'),every:EVERY[o.every]?o.every:'month',next:/^\d{4}-\d{2}-\d{2}$/.test(o.next)?o.next:today(),day,paused:!!o.paused,account:o.account||''};
   const i=S.recur.findIndex(x=>x.id===r.id);if(i>=0)S.recur[i]=r;else S.recur.push(r);
   const n=runRecurring();persist();render();return n;
 }
 $('#rform').addEventListener('submit',e=>{e.preventDefault();
   const amt=+$('#r-amt').value;if(!(amt>0))return toast('Put an amount first.');
-  const n=saveRec({id:editRec?.id,ts:editRec?.ts,paused:editRec?.paused,name:$('#r-name').value.trim(),amount:amt,rk:$('#r-kind').value,category:$('#r-cat').value,every:$('#r-every').value,next:$('#r-next').value,account:$('#r-acc').value});
+  const n=saveRec({id:editRec?.id,ts:editRec?.ts,paused:editRec?.paused,oldDay:editRec?.day,name:$('#r-name').value.trim(),amount:amt,rk:$('#r-kind').value,category:$('#r-cat').value,every:$('#r-every').value,next:$('#r-next').value,account:$('#r-acc').value});
   toast((editRec?'Updated':'Saved')+(n?`. Logged ${n} due now.`:'. It logs itself on the due date.'));resetRec();
 });
 
@@ -464,7 +467,7 @@ function download(name,text,type){
 }
 function backup(){setSettings({lastBackup:Date.now()});download('kwarta-backup-'+today()+'.json',JSON.stringify({app:'kwarta',savedAt:new Date().toISOString(),...S},null,1),'application/json');toast('Backup ready. Pick Save to Files, then iCloud Drive.')}
 $('#restore').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
-  f.text().then(t=>{const j=JSON.parse(t);if(!j||!Array.isArray(j.tx)||!Array.isArray(j.debts))throw 0;
+  (f.text?f.text():new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsText(f)})).then(t=>{const j=JSON.parse(t);if(!j||!Array.isArray(j.tx)||!Array.isArray(j.debts))throw 0;
     for(const k of['recur','accounts','goals','dues'])j[k]=Array.isArray(j[k])?j[k]:[];let n=0;for(const k of['tx','debts','recur','accounts','goals','dues'])for(const x of j[k]){if(x&&x.id&&!S[k].some(y=>y.id===x.id)){S[k].push(x);n++}}
     S.settings={...(j.settings||{}),...S.settings};runRecurring();persist();render();toast(n?`Restored ${n} items.`:'Nothing new in that backup.')})
   .catch(()=>toast('That file is not a Kwarta backup.'))});
@@ -691,7 +694,7 @@ function renderCash(){
   const c=cashCheck();const row=(l,v,cls,sub)=>`<tr><td>${l}${sub?`<div class="note">${sub}</div>`:''}</td><td class="num ${cls||''}">${v}</td></tr>`;
   box.innerHTML=`<p class="note" style="margin:12px 0 8px">From today to ${c.hasPay?'your next sweldo, '+esc(nice(c.until)):'the end of the month'} (${c.days} ${c.days===1?'day':'days'}).</p>
   <div class="scroll"><table class="pd"><tbody>
-    ${row('Money you have now','+'+peso(c.now),'in',c.wallets.map(w=>esc(w.name)+' '+peso(w.bal)).join(' · '))}
+    ${row('Money you have now',(c.now>=0?'+':'')+peso(c.now),c.now>=0?'in':'pay',c.wallets.map(w=>esc(w.name)+' '+peso(w.bal)).join(' · '))}
     ${c.inSum?row('Money coming in','+'+peso(c.inSum),'in',c.inn.map(r=>esc(r.name)).join(', ')):''}
     ${row('Bills, utang and dues','-'+peso(c.outSum),'out',c.out.length?c.out.slice(0,6).map(r=>esc(r.name)+' '+esc(nice(r.next))).join(', ')+(c.out.length>6?`, ${c.out.length-6} more`:''):'Nothing due')}
     ${row('Daily spending','-'+peso(c.spend),'out',`About ${peso(c.pace.perDay)} a day, ${c.pace.src==='pace'?'your pace in the last '+(c.pace.span||30)+' days':'from your plan'}`)}
@@ -1004,7 +1007,7 @@ document.addEventListener('click',e=>{
     if(x.r.src==='debt'){const d=S.debts.find(z=>z.id===x.r.id);if(!d)return;const cy=debtCycle(d);if(rest>0.5&&cy&&c.hasPay)d.defer={next:cy.next,until:c.until};put('tx',{id:uid(),ts:new Date().toISOString(),kind:'pay',amount:amt,debtId:d.id,date:today(),note:rest>0.5?`Partial, ${peso(rest)} still due`:'',account:defAcc()});return toast(`Saved ${peso(amt)} to ${d.name}.${rest>0.5?` ${peso(rest)} still due, moved to ${nx}.`:''}`)}
     const u=(S.dues||[]).find(z=>z.id===x.r.id);if(!u)return;const t={id:uid(),ts:new Date().toISOString(),kind:'expense',amount:amt,date:today(),note:u.name+(rest>0.5?' (partial)':''),category:u.category||'Bills'};if(u.account)t.account=u.account;
     if(rest>0.5){u.amount=Math.round(rest*100)/100;if(c.hasPay&&u.date<c.until)u.date=c.until}else S.dues=S.dues.filter(z=>z.id!==u.id);put('tx',t);budgetNudge(t);return toast(`Paid ${peso(amt)} for ${u.name}.${rest>0.5?` ${peso(rest)} moved to ${nx}.`:''}`)}
-  if(b.dataset.duepaid){const u=(S.dues||[]).find(x=>x.id===b.dataset.duepaid);if(!u)return;const inc=u.rk==='income';const t={id:uid(),ts:new Date().toISOString(),kind:inc?'income':'expense',amount:+u.amount,date:today(),note:u.name,category:u.category||(inc?'Others':'Bills')};if(u.account)t.account=u.account;S.dues=S.dues.filter(x=>x.id!==u.id);put('tx',t);budgetNudge(t);return toast((inc?'Logged ':'Paid: ')+u.name+' '+peso(u.amount))}
+  if(b.dataset.duepaid){const u=(S.dues||[]).find(x=>x.id===b.dataset.duepaid);if(!u)return;const inc=u.rk==='income';const t={id:uid(),ts:new Date().toISOString(),kind:inc?'income':'expense',amount:+u.amount,date:today(),note:u.name,category:u.category||(inc?'Others':'Bills')};t.account=S.accounts.some(a=>a.id===u.account)?u.account:defAcc();if(!t.account)delete t.account;S.dues=S.dues.filter(x=>x.id!==u.id);put('tx',t);budgetNudge(t);return toast((inc?'Logged ':'Paid: ')+u.name+' '+peso(u.amount))}
   if(b.dataset.duedel){if(b.textContent!=='Sure?'){b.textContent='Sure?';return}S.dues=(S.dues||[]).filter(x=>x.id!==b.dataset.duedel);persist();render();return toast('Removed')}
   if(a==='setup-sweldo'){resetRec();go('settings');$('#r-name').value='Sweldo';$('#r-kind').value='income';fillRecCat();$('#r-cat').value=INC.includes('Salary')?'Salary':$('#r-cat').value;$('#r-every').value='semi';$('#rftitle').textContent='Set up your sweldo';reveal('#rform');setTimeout(()=>$('#r-amt').focus(),50);return}
   if(a==='snooze-bk')return setSettings({snoozeBk:Date.now()+3*864e5});
